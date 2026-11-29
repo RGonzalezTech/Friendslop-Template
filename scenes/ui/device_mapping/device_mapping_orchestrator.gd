@@ -19,6 +19,16 @@ func revert_to_snapshot() -> void:
 	for device_id: int in _snapshot:
 		LocalCoopManager.bind_device(device_id, _snapshot[device_id])
 
+	# Unbind any guest-slot devices that are NOT in the snapshot.
+	# Devices added after the snapshot was taken must be moved back to slot 0.
+	for slot in LocalCoopManager.get_active_slots():
+		if slot == LocalCoopManager.PRIMARY_SLOT:
+			continue
+		var devices: Array[int] = LocalCoopManager.get_devices_for_player(slot)
+		for device_id: int in devices:
+			if not _snapshot.has(device_id):
+				LocalCoopManager.bind_device(device_id, LocalCoopManager.PRIMARY_SLOT)
+
 
 func commit_mapping() -> void:
 	if _committed:
@@ -28,7 +38,10 @@ func commit_mapping() -> void:
 	if LobbyManager.reject_add_player.is_connected(_on_reject_add_player):
 		LobbyManager.reject_add_player.disconnect(_on_reject_add_player)
 
-	var peer_id: int = LobbyManager.multiplayer.get_unique_id()
+	var mp := LobbyManager.multiplayer
+	var peer_id: int = 1
+	if mp and mp.multiplayer_peer:
+		peer_id = mp.get_unique_id()
 	var active_slots: Array = LocalCoopManager.get_active_slots()
 
 	# Add new seats: for each non-zero slot with devices, ensure a LobbyPlayer exists
