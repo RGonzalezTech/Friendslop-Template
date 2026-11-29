@@ -36,6 +36,8 @@ class TestSnapshot:
 		_orchestrator.revert_to_snapshot()
 
 		assert_eq(LocalCoopManager.get_player_for_device(0), 1)
+		assert_false(LobbyManager.reject_add_player.is_connected(_orchestrator._on_reject_add_player),
+			"revert should disconnect reject_add_player signal")
 
 	func test_revert_unbinds_new_devices_not_in_snapshot() -> void:
 		# Setup snapshot: device 0 on slot 1, MKB on slot 0

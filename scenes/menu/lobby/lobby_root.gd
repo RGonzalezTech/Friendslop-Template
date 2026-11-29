@@ -13,6 +13,7 @@ extends Control
 
 @onready var start_button = %StartBtn
 @onready var lobby_state_label = %LobbyStateLabel
+@onready var add_local_player_btn: Button = %AddLocalPlayerBtn
 #endregion
 
 #region Lifecycle
@@ -27,6 +28,7 @@ func _ready() -> void:
 	
 	_update_buttons_ui()
 	_update_lobby_state_ui()
+	add_local_player_btn.pressed.connect(_on_add_local_player_pressed)
 
 #endregion
 
@@ -39,6 +41,18 @@ func _on_start_btn_pressed() -> void:
 	LobbyManager.current_lobby.state = Lobby.State.SERVER_LOADING
 	LobbyManager.current_lobby.active_scene_path = "res://scenes/level/2d/Demo2DMap.tscn"
 
+func _on_add_local_player_pressed() -> void:
+	var orchestrator := DeviceMappingOrchestrator.new()
+	orchestrator.take_snapshot()
+	
+	var modal := preload("res://scenes/ui/device_mapping/DeviceMappingModal.tscn").instantiate()
+	orchestrator.modal = modal
+	modal.mapping_confirmed.connect(orchestrator.commit_mapping)
+	modal.mapping_cancelled.connect(orchestrator.revert_to_snapshot)
+	
+	add_child(modal)
+	modal.show_modal()
+
 #endregion
 
 #region UI Drawing
@@ -47,6 +61,7 @@ func _update_buttons_ui() -> void:
 	if not is_inside_tree(): return
 	var is_host = multiplayer.is_server()
 	start_button.visible = is_host
+	add_local_player_btn.visible = LocalCoopManager.has_available_gamepad() and LobbyManager.has_room()
 
 func _update_lobby_state_ui() -> void:
 	if not is_inside_tree() or not lobby_state_label: return

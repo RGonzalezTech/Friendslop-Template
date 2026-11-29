@@ -27,3 +27,8 @@ class TestDeviceRowSmoke:
 		_row.set_device_id(LocalCoopManager.MKB)
 		var label: Label = _row.get_node("Label")
 		assert_eq(label.text, "Keyboard", "Label should show Keyboard")
+
+	func test_device_unbound_queues_free() -> void:
+		_row.set_device_id(0)
+		LocalCoopManager.device_unbound.emit(0, 1)
+		assert_true(_row.is_queued_for_deletion(), "DeviceRow should queue_free on device_unbound")

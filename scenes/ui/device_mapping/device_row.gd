@@ -38,6 +38,7 @@ func _on_device_unbound(dev_id: int, _slot: int) -> void:
 		return
 	# Device unbound — go to slot 0 visually
 	_recalculate_target()
+	queue_free()
 
 
 func _recalculate_target() -> void:

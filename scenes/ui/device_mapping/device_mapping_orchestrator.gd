@@ -11,11 +11,17 @@ func _init() -> void:
 		LobbyManager.reject_add_player.connect(_on_reject_add_player)
 
 
+func cleanup() -> void:
+	if LobbyManager.reject_add_player.is_connected(_on_reject_add_player):
+		LobbyManager.reject_add_player.disconnect(_on_reject_add_player)
+
+
 func take_snapshot() -> void:
 	_snapshot = LocalCoopManager._device_to_slot.duplicate()
 
 
 func revert_to_snapshot() -> void:
+	cleanup()
 	for device_id: int in _snapshot:
 		LocalCoopManager.bind_device(device_id, _snapshot[device_id])
 
@@ -34,9 +40,7 @@ func commit_mapping() -> void:
 	if _committed:
 		return
 	_committed = true
-
-	if LobbyManager.reject_add_player.is_connected(_on_reject_add_player):
-		LobbyManager.reject_add_player.disconnect(_on_reject_add_player)
+	cleanup()
 
 	var mp := LobbyManager.multiplayer
 	var peer_id: int = 1
