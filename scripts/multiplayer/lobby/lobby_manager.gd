@@ -234,6 +234,35 @@ func update_all_local_player_status(new_status: LobbyPlayer.Status) -> void:
 
 #endregion
 
+#region Device Mapping Wrappers
+
+## Called by LocalCoopManager when a new local session is detected on this peer.
+## On the server (host), adds the player directly to avoid [method multiplayer.get_remote_sender_id] ambiguity.
+## On clients, sends an RPC to the server.
+func add_local_player(local_player_id: int) -> void:
+	if multiplayer.is_server():
+		_add_player(multiplayer.get_unique_id(), local_player_id)
+	else:
+		_request_add_player.rpc_id(1, local_player_id)
+
+## Called by LocalCoopManager when a local seat is released on this peer.
+## The host player (local_player_id == [constant DEFAULT_LOCAL_PLAYER_ID]) cannot be removed via this method.
+## On the server (host), removes the player directly. On clients, sends an RPC to the server.
+func remove_local_player(local_player_id: int) -> void:
+	if local_player_id == DEFAULT_LOCAL_PLAYER_ID:
+		push_warning("Cannot remove the host player via remove_local_player. Use disconnect instead.")
+		return
+	if multiplayer.is_server():
+		var peer_id := multiplayer.get_unique_id()
+		var player := get_player(peer_id, local_player_id)
+		if player:
+			player.queue_free()
+	else:
+		_request_remove_player.rpc_id(1, local_player_id)
+
+#endregion
+
+
 #region Networking Signals
 
 func _on_connection_established() -> void:
