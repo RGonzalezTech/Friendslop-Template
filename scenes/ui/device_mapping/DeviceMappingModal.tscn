@@ -1,0 +1,89 @@
+[gd_scene load_steps=3 format=3 uid="uid://dmmodal001"]
+
+[ext_resource type="Script" path="res://scenes/ui/device_mapping/device_mapping_modal.gd" id="1_modal"]
+
+[sub_resource type="StyleBoxFlat" id="style_toast"]
+bg_color = Color(0.1, 0.1, 0.1, 0.9)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[node name="DeviceMappingModal" type="PopupPanel"]
+initial_position = 1
+size = Vector2i(800, 500)
+script = ExtResource("1_modal")
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "Assign Controllers"
+horizontal_alignment = 1
+
+[node name="ColumnsContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+unique_name_in_owner = true
+
+[node name="HSeparator" type="HSeparator" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="Buttons" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="SubmitBtn" type="Button" parent="MarginContainer/VBoxContainer/Buttons"]
+layout_mode = 2
+text = "Confirm"
+unique_name_in_owner = true
+
+[node name="CancelBtn" type="Button" parent="MarginContainer/VBoxContainer/Buttons"]
+layout_mode = 2
+text = "Cancel"
+unique_name_in_owner = true
+
+[node name="Overlay" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+unique_name_in_owner = true
+
+[node name="ToastPanel" type="Panel" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_bottom = 1.0
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -120.0
+offset_top = -60.0
+offset_right = 120.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("style_toast")
+unique_name_in_owner = true
+
+[node name="ToastLabel" type="Label" parent="ToastPanel"]
+layout_mode = 2
+text = ""
+horizontal_alignment = 1
+unique_name_in_owner = true
