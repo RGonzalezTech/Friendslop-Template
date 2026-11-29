@@ -127,12 +127,6 @@ layout_mode = 2
 text = "Leave"
 script = SubResource("GDScript_ailjs")
 
-[node name="AddLocalPlayerBtn" type="Button" parent="Lobby/MarginContainer/VBoxContainer/HBoxContainer"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 50)
-layout_mode = 2
-text = "Add Local Player"
-
 [node name="PlayerSpawner" type="Node" parent="."]
 script = ExtResource("4_vfktl")
 spawnables = Dictionary[String, ExtResource("5_hsqxd")]({
@@ -160,4 +154,3 @@ metadata/_custom_type_script = "uid://cgjas4oa700yv"
 [connection signal="despawned" from="PlayerSpawner" to="ReadyManager" method="_on_handshake_spawner_despawned"]
 [connection signal="spawned" from="PlayerSpawner" to="Lobby/MarginContainer/VBoxContainer/PlayerListScroll/PlayerList" method="_on_handshake_spawner_spawned"]
 [connection signal="spawned" from="PlayerSpawner" to="ReadyManager" method="_on_handshake_spawner_spawned"]
-[connection signal="pressed" from="Lobby/MarginContainer/VBoxContainer/HBoxContainer/AddLocalPlayerBtn" to="Lobby" method="_on_add_local_player_pressed"]
