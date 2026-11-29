@@ -668,6 +668,25 @@ class TestAddLocalPlayer:
 		assert_eq(_server_lobby_manager._lobby_players_container.get_child_count(), count_before - 1,
 			"Container should have one fewer child")
 
+	func test_remove_local_player_refuses_default_id():
+		setup_server()
+		_server_lobby_manager = LobbyManagerCode.new()
+		_server_node.add_child(_server_lobby_manager)
+		var mock_sm = double(SceneManagerCode).new()
+		_server_lobby_manager.scene_manager = mock_sm
+
+		var host_id = _server_lobby_manager.multiplayer.get_unique_id()
+		_server_lobby_manager._add_player(host_id, 0)
+		await wait_process_frames(2)
+
+		var count_before = _server_lobby_manager._lobby_players_container.get_child_count()
+		_server_lobby_manager.remove_local_player(0)
+		await wait_process_frames(2)
+		# DEFAULT_LOCAL_PLAYER_ID (0) is guarded — host player must NOT be removed
+		assert_not_null(_server_lobby_manager.get_player(host_id, 0), "Host player should NOT be removed")
+		assert_eq(_server_lobby_manager._lobby_players_container.get_child_count(), count_before,
+			"Container should not change when removing DEFAULT_LOCAL_PLAYER_ID")
+
 	func test_remove_local_player_as_client_uses_rpc():
 		setup_server()
 		setup_client()
@@ -677,7 +696,8 @@ class TestAddLocalPlayer:
 		_client_lobby_manager.scene_manager = mock_sm
 
 		# On client, remove_local_player sends RPC to server; no local effect
-		# Just verify the call completes without error
+		var count_before = _client_lobby_manager._lobby_players_container.get_child_count()
 		_client_lobby_manager.remove_local_player(1)
 		await wait_process_frames(2)
-		pass_test("remove_local_player on client dispatches RPC without error")
+		assert_eq(_client_lobby_manager._lobby_players_container.get_child_count(), count_before,
+			"Client should not remove player locally; dispatches RPC to server instead")
