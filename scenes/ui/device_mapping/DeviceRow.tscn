@@ -1,0 +1,27 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/device_mapping/device_row.gd" id="1_row"]
+
+[sub_resource type="StyleBoxFlat" id="style_bg"]
+bg_color = Color(0.15, 0.15, 0.15, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[node name="DeviceRow" type="Control"]
+mouse_filter = 2
+custom_minimum_size = Vector2(120, 40)
+theme_override_styles/panel = SubResource("style_bg")
+script = ExtResource("1_row")
+
+[node name="Icon" type="TextureRect" parent="."]
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="Label" type="Label" parent="."]
+offset_left = 44.0
+offset_top = 10.0
+offset_right = 116.0
+offset_bottom = 30.0
+text = "Device"
