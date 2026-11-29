@@ -6,9 +6,9 @@ extends Control
 
 var _active: bool = false
 
-@onready var _label: Label = $Label
-@onready var _status_label: Label = $StatusLabel
-@onready var _bg: ColorRect = $BG
+@onready var _label: Label = $MarginContainer/VBoxContainer/Label
+@onready var _status_label: Label = $MarginContainer/VBoxContainer/StatusLabel
+@onready var _bg: ColorRect = $MarginContainer/VBoxContainer/BG
 
 
 func set_slot(index: int) -> void:

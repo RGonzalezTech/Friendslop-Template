@@ -4,44 +4,65 @@
 [ext_resource type="Texture2D" path="res://icon.svg" id="2_icon"]
 
 [sub_resource type="StyleBoxFlat" id="style_bg"]
-bg_color = Color(0.1, 0.1, 0.2, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_left = 4
-corner_radius_bottom_right = 4
+bg_color = Color(0.12, 0.12, 0.18, 1)
+border_width_left = 1
+border_width_right = 1
+border_width_top = 1
+border_width_bottom = 1
+border_color = Color(0.25, 0.25, 0.3, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
 
-[node name="PlayerColumn" type="Control"]
+[node name="PlayerColumn" type="Panel"]
 mouse_filter = 2
-custom_minimum_size = Vector2(180, 200)
+custom_minimum_size = Vector2(200, 260)
 theme_override_styles/panel = SubResource("style_bg")
 script = ExtResource("1_col")
 size_flags_horizontal = 3
 
-[node name="Icon" type="TextureRect" parent="."]
-offset_left = 70.0
-offset_top = 20.0
-offset_right = 110.0
-offset_bottom = 60.0
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Player N"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 18
+
+[node name="CenterContainer" type="CenterContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="MarginContainer/VBoxContainer/CenterContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 48)
+expand_mode = 1
+stretch_mode = 4
 texture = ExtResource("2_icon")
 
-[node name="Label" type="Label" parent="."]
-offset_left = 10.0
-offset_top = 70.0
-offset_right = 170.0
-offset_bottom = 90.0
-horizontal_alignment = 1
-text = "Player N"
-
-[node name="StatusLabel" type="Label" parent="."]
-offset_left = 10.0
-offset_top = 100.0
-offset_right = 170.0
-offset_bottom = 120.0
-horizontal_alignment = 1
+[node name="StatusLabel" type="Label" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
 text = "Inactive"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 13
 
-[node name="BG" type="ColorRect" parent="."]
-offset_top = 130.0
-offset_right = 180.0
-offset_bottom = 200.0
+[node name="BG" type="ColorRect" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 4)
 color = Color(0.3, 0.3, 0.3, 1)

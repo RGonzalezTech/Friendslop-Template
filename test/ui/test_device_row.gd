@@ -20,12 +20,12 @@ class TestDeviceRowSmoke:
 	func test_set_device_id_gamepad_updates_label() -> void:
 		_row.set_device_id(0)
 		assert_eq(_row.device_id, 0, "device_id should be 0 after set_device_id(0)")
-		var label: Label = _row.get_node("Label")
+		var label: Label = _row.get_node("MarginContainer/HBoxContainer/Label")
 		assert_eq(label.text, "Gamepad 0", "Label should show Gamepad 0")
 
 	func test_set_device_id_mkb_updates_label() -> void:
 		_row.set_device_id(LocalCoopManager.MKB)
-		var label: Label = _row.get_node("Label")
+		var label: Label = _row.get_node("MarginContainer/HBoxContainer/Label")
 		assert_eq(label.text, "Keyboard", "Label should show Keyboard")
 
 	func test_device_unbound_queues_free() -> void:

@@ -6,8 +6,8 @@ extends Control
 
 var _target_position: Vector2
 
-@onready var _icon: TextureRect = $Icon
-@onready var _label: Label = $Label
+@onready var _icon: TextureRect = $MarginContainer/HBoxContainer/Icon
+@onready var _label: Label = $MarginContainer/HBoxContainer/Label
 
 
 func set_device_id(id: int) -> void:

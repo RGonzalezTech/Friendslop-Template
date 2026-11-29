@@ -1,6 +1,18 @@
-[gd_scene load_steps=3 format=3 uid="uid://dmmodal001"]
+[gd_scene load_steps=4 format=3 uid="uid://dmmodal001"]
 
 [ext_resource type="Script" path="res://scenes/ui/device_mapping/device_mapping_modal.gd" id="1_modal"]
+
+[sub_resource type="StyleBoxFlat" id="style_panel"]
+bg_color = Color(0.1, 0.1, 0.14, 1)
+border_width_left = 1
+border_width_right = 1
+border_width_top = 1
+border_width_bottom = 1
+border_color = Color(0.3, 0.3, 0.35, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
 
 [sub_resource type="StyleBoxFlat" id="style_toast"]
 bg_color = Color(0.1, 0.1, 0.1, 0.9)
@@ -11,7 +23,8 @@ corner_radius_bottom_right = 4
 
 [node name="DeviceMappingModal" type="PopupPanel"]
 initial_position = 1
-size = Vector2i(800, 500)
+size = Vector2i(820, 540)
+theme_override_styles/panel = SubResource("style_panel")
 script = ExtResource("1_modal")
 
 [node name="MarginContainer" type="MarginContainer" parent="."]
@@ -21,39 +34,48 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 16
-theme_override_constants/margin_right = 16
-theme_override_constants/margin_bottom = 16
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2
+theme_override_constants/separation = 16
 
 [node name="TitleLabel" type="Label" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
 text = "Assign Controllers"
 horizontal_alignment = 1
+theme_override_font_sizes/font_size = 22
 
 [node name="ColumnsContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 unique_name_in_owner = true
+theme_override_constants/separation = 12
 
 [node name="HSeparator" type="HSeparator" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
 
-[node name="Buttons" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+[node name="ButtonCenter" type="CenterContainer" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
 
-[node name="SubmitBtn" type="Button" parent="MarginContainer/VBoxContainer/Buttons"]
+[node name="Buttons" type="HBoxContainer" parent="MarginContainer/VBoxContainer/ButtonCenter"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="SubmitBtn" type="Button" parent="MarginContainer/VBoxContainer/ButtonCenter/Buttons"]
 layout_mode = 2
 text = "Confirm"
+custom_minimum_size = Vector2(140, 40)
 unique_name_in_owner = true
 
-[node name="CancelBtn" type="Button" parent="MarginContainer/VBoxContainer/Buttons"]
+[node name="CancelBtn" type="Button" parent="MarginContainer/VBoxContainer/ButtonCenter/Buttons"]
 layout_mode = 2
 text = "Cancel"
+custom_minimum_size = Vector2(140, 40)
 unique_name_in_owner = true
 
 [node name="Overlay" type="Control" parent="."]
