@@ -31,7 +31,6 @@ func show_modal(max_seats_override: int = -1) -> void:
 
 func close() -> void:
 	hide()
-	queue_free()
 
 
 func show_toast(message: String) -> void:
