@@ -137,6 +137,14 @@ class TestDeviceSignals:
 		_manager.unbind_device(LocalCoopManagerCode.MKB)
 		assert_signal_not_emitted(_manager.device_unbound)
 
+	func test_device_unbound_not_emitted_on_rebind() -> void:
+		_manager.bind_device(0, 1)
+		watch_signals(_manager)
+		_manager.bind_device(0, 2)  # rebind: slot 1 → slot 2
+		assert_signal_not_emitted(_manager.device_unbound,
+			"device_unbound should not fire during rebind — only on disconnect/explicit unbind")
+		assert_signal_emitted_with_parameters(_manager.device_bound, [0, 2])
+
 
 class TestDerivedProperties:
 	extends GutTest

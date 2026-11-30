@@ -27,7 +27,7 @@ func get_target_position_for_device(device_id: int) -> Vector2:
 	var idx := devices.find(device_id)
 	if idx == -1:
 		idx = devices.size()  # append at end if not found
-	return global_position + Vector2(0, 80 + idx * row_height)
+	return global_position + Vector2(0, 155 + idx * row_height)
 
 
 func _ready() -> void:
