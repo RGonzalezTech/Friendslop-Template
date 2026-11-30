@@ -1,6 +1,6 @@
 [gd_scene load_steps=4 format=3]
 
-[ext_resource type="Script" path="res://scenes/ui/device_mapping/player_column.gd" id="1_col"]
+[ext_resource type="Script" uid="uid://0mgmxyv23aml" path="res://scenes/ui/device_mapping/player_column.gd" id="1_col"]
 [ext_resource type="Texture2D" path="res://icon.svg" id="2_icon"]
 
 [sub_resource type="StyleBoxFlat" id="style_bg"]

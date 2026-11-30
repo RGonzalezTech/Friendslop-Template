@@ -11,8 +11,9 @@ class TestDeviceRowSmoke:
 		_row = scene.instantiate()
 		add_child_autofree(_row)
 
-	func test_is_control_node() -> void:
-		assert_true(_row is Control, "DeviceRow should extend Control")
+	func test_is_device_row() -> void:
+		assert_not_null(_row, "DeviceRow should have been instantiated")
+		assert_true(_row is DeviceRow, "DeviceRow should be a DeviceRow instance")
 
 	func test_default_device_id_is_minus_one() -> void:
 		assert_eq(_row.device_id, -1, "Default device_id should be -1")
