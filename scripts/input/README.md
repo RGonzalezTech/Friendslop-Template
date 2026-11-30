@@ -55,6 +55,12 @@ sequenceDiagram
 
 ### API
 
+**Constants**
+
+- `MKB: int = -1` — The device ID representing mouse and keyboard.
+- `PRIMARY_SLOT: int = 0` — The slot that MKB permanently occupies.
+- `NO_SLOT: int = -1` — Sentinel meaning "this device is not bound to any slot."
+
 **Mapping**
 
 - `bind_device(device_id, slot)` — Assign a gamepad to a slot. Auto-unbinds from any previous slot. No-op for MKB.
