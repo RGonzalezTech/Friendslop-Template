@@ -81,6 +81,11 @@ While a `peer_id` represents a network connection, a `local_player_id` represent
 
 `LocalCoopManager` communicates with `LobbyManager` via three RPCs to add and remove split-screen seats. The flow is server-authoritative — clients request, the server validates and acts.
 
+**Public wrappers**: `LobbyManager` exposes two convenience methods that `DeviceMappingOrchestrator` uses instead of raw RPCs:
+
+- `add_local_player(local_player_id: int)` — Server: calls `_add_player()` directly. Client: sends `_request_add_player` RPC to server.
+- `remove_local_player(local_player_id: int)` — Server: frees the `LobbyPlayer` directly. Client: sends `_request_remove_player` RPC. Guards against removing `DEFAULT_LOCAL_PLAYER_ID` (host), which is a no-op with a warning.
+
 **Capacity check**: `LobbyManager.has_room()` compares `_lobby_players_container.get_child_count()` against `current_lobby.max_players`. It reads the container directly rather than tracking a separate counter, so it can never drift.
 
 ```mermaid

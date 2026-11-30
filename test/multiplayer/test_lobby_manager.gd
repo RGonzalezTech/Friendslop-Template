@@ -600,3 +600,104 @@ func _add_player(peer_id: int, local_player_id: int) -> LobbyPlayer:
 	lobby_player.local_player_id = local_player_id
 	_lobby_manager._lobby_players_container.add_child(lobby_player)
 	return lobby_player
+
+class TestAddLocalPlayer:
+	extends BaseNetworkGutTest
+
+	var _server_lobby_manager: LobbyManagerCode
+	var _client_lobby_manager: LobbyManagerCode
+
+	func after_each():
+		teardown_server()
+		teardown_client()
+		if _server_lobby_manager:
+			_server_lobby_manager.free()
+		if _client_lobby_manager:
+			_client_lobby_manager.free()
+
+	func test_add_local_player_as_host_bypasses_rpc():
+		setup_server()
+		_server_lobby_manager = LobbyManagerCode.new()
+		_server_node.add_child(_server_lobby_manager)
+		var mock_sm = double(SceneManagerCode).new()
+		_server_lobby_manager.scene_manager = mock_sm
+
+		var host_id = _server_lobby_manager.multiplayer.get_unique_id()
+		# Add host player first (required for guest creation)
+		_server_lobby_manager._add_player(host_id, 0)
+		await wait_process_frames(2)
+		# Call wrapper
+		_server_lobby_manager.add_local_player(1)
+		await wait_process_frames(2)
+		var guest = _server_lobby_manager.get_player(host_id, 1)
+		assert_not_null(guest, "Guest player should be spawned directly on host")
+		assert_eq(guest.peer_id, host_id, "Guest should have correct peer_id")
+		assert_eq(guest.local_player_id, 1, "Guest should have local_player_id=1")
+
+	func test_add_local_player_as_client_uses_rpc():
+		setup_server()
+		setup_client()
+		_client_lobby_manager = LobbyManagerCode.new()
+		_client_node.add_child(_client_lobby_manager)
+		var mock_sm = double(SceneManagerCode).new()
+		_client_lobby_manager.scene_manager = mock_sm
+
+		# On client, add_local_player sends RPC to server, no local spawn
+		var count_before = _client_lobby_manager._lobby_players_container.get_child_count()
+		_client_lobby_manager.add_local_player(1)
+		await wait_process_frames(2)
+		# Verify no player was added locally on the client
+		assert_eq(_client_lobby_manager._lobby_players_container.get_child_count(), count_before,
+			"Client should not spawn player locally; dispatches RPC to server instead")
+
+	func test_remove_local_player_as_host_calls_direct():
+		setup_server()
+		_server_lobby_manager = LobbyManagerCode.new()
+		_server_node.add_child(_server_lobby_manager)
+		var mock_sm = double(SceneManagerCode).new()
+		_server_lobby_manager.scene_manager = mock_sm
+
+		var host_id = _server_lobby_manager.multiplayer.get_unique_id()
+		_server_lobby_manager._add_player(host_id, 0)
+		_server_lobby_manager._add_player(host_id, 1)
+		await wait_process_frames(2)
+		var count_before = _server_lobby_manager._lobby_players_container.get_child_count()
+		_server_lobby_manager.remove_local_player(1)
+		await wait_process_frames(2)
+		assert_null(_server_lobby_manager.get_player(host_id, 1), "Guest should be removed directly on host")
+		assert_eq(_server_lobby_manager._lobby_players_container.get_child_count(), count_before - 1,
+			"Container should have one fewer child")
+
+	func test_remove_local_player_refuses_default_id():
+		setup_server()
+		_server_lobby_manager = LobbyManagerCode.new()
+		_server_node.add_child(_server_lobby_manager)
+		var mock_sm = double(SceneManagerCode).new()
+		_server_lobby_manager.scene_manager = mock_sm
+
+		var host_id = _server_lobby_manager.multiplayer.get_unique_id()
+		_server_lobby_manager._add_player(host_id, 0)
+		await wait_process_frames(2)
+
+		var count_before = _server_lobby_manager._lobby_players_container.get_child_count()
+		_server_lobby_manager.remove_local_player(0)
+		await wait_process_frames(2)
+		# DEFAULT_LOCAL_PLAYER_ID (0) is guarded — host player must NOT be removed
+		assert_not_null(_server_lobby_manager.get_player(host_id, 0), "Host player should NOT be removed")
+		assert_eq(_server_lobby_manager._lobby_players_container.get_child_count(), count_before,
+			"Container should not change when removing DEFAULT_LOCAL_PLAYER_ID")
+
+	func test_remove_local_player_as_client_uses_rpc():
+		setup_server()
+		setup_client()
+		_client_lobby_manager = LobbyManagerCode.new()
+		_client_node.add_child(_client_lobby_manager)
+		var mock_sm = double(SceneManagerCode).new()
+		_client_lobby_manager.scene_manager = mock_sm
+
+		# On client, remove_local_player sends RPC to server; no local effect
+		var count_before = _client_lobby_manager._lobby_players_container.get_child_count()
+		_client_lobby_manager.remove_local_player(1)
+		await wait_process_frames(2)
+		assert_eq(_client_lobby_manager._lobby_players_container.get_child_count(), count_before,
+			"Client should not remove player locally; dispatches RPC to server instead")

@@ -28,7 +28,9 @@ const NO_SLOT: int = -1
 ## Emitted when a device is bound to a slot.
 signal device_bound(device_id: int, slot: int)
 
-## Emitted when a device is unbound from a slot (explicit unbind or disconnect).
+## Emitted when a device is removed from its slot — explicit [method unbind_device]
+## or physical disconnection. NOT emitted during [method bind_device] rebinding;
+## consumers use [signal device_bound] for repositioning on slot changes.
 signal device_unbound(device_id: int, slot: int)
 
 ## Emitted when a slot transitions from empty to having at least one device.
@@ -71,7 +73,9 @@ func _ready() -> void:
 
 ## Binds [param device_id] to [param slot].
 ## [param device_id] of [constant MKB] is a no-op.
-## If the device is already bound to another slot, it is auto-unbound first.
+## If the device is already bound to another slot, it is unbound internally first —
+## [signal device_unbound] is NOT emitted (that signal means physical disconnection).
+## Consumers reposition rows via [signal device_bound] instead.
 func bind_device(device_id: int, slot: int) -> void:
 	if device_id == MKB:
 		return
@@ -80,12 +84,15 @@ func bind_device(device_id: int, slot: int) -> void:
 	if old_slot == slot:
 		# Already on the requested slot — nothing to do.
 		return
-	else:
-		# Leave the previous slot first.
-		# Handles signals and cleanup.
-		unbind_device(device_id)
 
-	# Binds the device, then emits slot_activated / slot_deactivated as slots fill or empty.
+	# Unbind from old slot internally — no device_unbound signal.
+	# device_unbound means "physically disconnected," not "rebound to another slot."
+	if old_slot != NO_SLOT:
+		_unbind_internal(device_id)
+		if _should_deactivate_slot(old_slot):
+			slot_deactivated.emit(old_slot)
+
+	# Bind to the new slot.
 	var new_slot_was_empty := not _slot_has_devices(slot)
 	_bind_internal(device_id, slot)
 
