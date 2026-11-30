@@ -16,7 +16,8 @@ func set_device_id(id: int) -> void:
 
 
 func _ready() -> void:
-	_icon.texture = preload("res://icon.svg")
+	if _icon:
+		_icon.texture = preload("res://icon.svg")
 	_update_label()
 	_target_position = global_position
 	LocalCoopManager.device_bound.connect(_on_device_moved)

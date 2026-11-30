@@ -1,7 +1,6 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" uid="uid://7fto0uuv58pg" path="res://scenes/ui/device_mapping/device_row.gd" id="1_row"]
-[ext_resource type="Texture2D" path="res://icon.svg" id="2_icon"]
 
 [sub_resource type="StyleBoxFlat" id="style_bg"]
 bg_color = Color(0.14, 0.14, 0.18, 1)
@@ -43,7 +42,6 @@ custom_minimum_size = Vector2(24, 24)
 expand_mode = 1
 stretch_mode = 4
 size_flags_vertical = 4
-texture = ExtResource("2_icon")
 
 [node name="Label" type="Label" parent="MarginContainer/HBoxContainer"]
 unique_name_in_owner = true
