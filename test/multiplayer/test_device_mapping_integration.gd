@@ -96,15 +96,6 @@ class TestCancel:
 class TestRejection:
 	extends IntegrationTestBase
 
-	func test_rejection_while_open_shows_toast() -> void:
-		LocalCoopManager.bind_device(0, 1)
-
-		LobbyManager.reject_add_player.emit(1, "lobby full")
-
-		assert_eq(LocalCoopManager.get_player_for_device(0), LocalCoopManager.PRIMARY_SLOT)
-		assert_eq(_modal._toast_label.text, "lobby full")
-		assert_true(_modal._toast_panel.visible)
-
 	func test_rejection_after_modal_freed_reverts_without_error() -> void:
 		LobbyManager.current_lobby.max_players = 1  # no room: rejection fires during commit
 		LocalCoopManager.bind_device(0, 1)
@@ -131,17 +122,15 @@ class TestRejection:
 
 		assert_eq(LocalCoopManager.get_player_for_device(0), LocalCoopManager.PRIMARY_SLOT)
 
-	func test_second_attach_toasts_once() -> void:
-		_modal.hide()
-		await get_tree().process_frame
-		var second := MODAL_SCENE.instantiate() as DeviceMappingModal
-		add_child_autofree(second)
-		_orchestrator.attach(second)
-		second.show_modal()
+	func test_rejection_after_confirm_reverts_and_emits_seat_rejected() -> void:
+		LobbyManager.current_lobby.max_players = 1
 		LocalCoopManager.bind_device(0, 1)
+		var rejections: Array = []
+		_orchestrator.seat_rejected.connect(
+				func(local_player_id: int, reason: String) -> void:
+					rejections.append([local_player_id, reason]))
 
-		LobbyManager.reject_add_player.emit(1, "full")
+		_press_submit()
 
-		assert_eq(second._toast_label.text, "full")
-		assert_eq(_orchestrator.seat_rejected.get_connections().size(), 1,
-				"only the live modal's handler is connected")
+		assert_eq(rejections, [[1, "lobby full"]])
+		assert_eq(LocalCoopManager.get_player_for_device(0), LocalCoopManager.PRIMARY_SLOT)

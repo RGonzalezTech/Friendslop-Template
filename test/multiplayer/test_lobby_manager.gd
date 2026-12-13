@@ -552,6 +552,15 @@ func test_has_room_after_player_removed():
 	await wait_process_frames(2)
 	assert_true(_lobby_manager.has_room(), "Should have room after player removed")
 
+func test_has_room_ignores_players_queued_for_deletion():
+	_lobby_manager.current_lobby.max_players = 2
+	_add_player(1, 0)
+	var p2 = _add_player(2, 0)
+	assert_false(_lobby_manager.has_room(), "Full before queue_free")
+
+	p2.queue_free()
+	assert_true(_lobby_manager.has_room(), "A player queued for deletion no longer counts")
+
 func test_has_room_after_reset():
 	_lobby_manager.current_lobby.max_players = 1
 	_add_player(1, 0)

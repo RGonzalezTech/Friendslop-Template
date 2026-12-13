@@ -24,19 +24,15 @@ func _exit_tree() -> void:
 
 
 ## Wires a `DeviceMappingModal` to this orchestrator: takes the snapshot, commits on
-## `mapping_confirmed`, reverts on `mapping_cancelled`, and shows rejected-seat reasons
-## as toasts while the modal is alive. The toast hookup is dropped once the modal closes
-## or is freed; the orchestrator itself stays connected to `LobbyManager`.
+## `mapping_confirmed` and reverts on `mapping_cancelled`. Calling it again for the same
+## modal is a no-op. Rejected seats are reported through `seat_rejected`, which outlives
+## the modal; the owning lobby UI listens to it to notify the player.
 func attach(modal: DeviceMappingModal) -> void:
+	if modal.mapping_confirmed.is_connected(commit_mapping):
+		return
 	take_snapshot()
-	var toast_handler := _toast_on_modal.bind(modal)
-	seat_rejected.connect(toast_handler)
-	var detach := _detach_toast.bind(toast_handler)
 	modal.mapping_confirmed.connect(commit_mapping)
 	modal.mapping_cancelled.connect(revert_to_snapshot)
-	modal.mapping_confirmed.connect(detach)
-	modal.mapping_cancelled.connect(detach)
-	modal.tree_exiting.connect(detach)
 
 
 ## Records the current device bindings and starts a new modal session.
@@ -50,8 +46,9 @@ func revert_to_snapshot() -> void:
 	LocalCoopManager.restore_bindings(_snapshot)
 
 
-## Applies the current bindings to the lobby: adds seats for active guest slots that have
-## no player and removes guest players whose slot is inactive. Runs once per session.
+## Applies the current bindings to the lobby: removes guest players whose slot is inactive,
+## then adds seats for active guest slots that have no player (removing first frees
+## capacity for seats that moved). Runs once per session.
 func commit_mapping() -> void:
 	if _committed:
 		return
@@ -60,32 +57,23 @@ func commit_mapping() -> void:
 	var active_slots: Array = LocalCoopManager.get_active_slots()
 	var local_players: Dictionary = LobbyManager.get_local_players()
 
-	for slot: int in active_slots:
-		if slot == LocalCoopManager.PRIMARY_SLOT:
-			continue
-		if not local_players.has(slot):
-			LobbyManager.add_local_player(slot)
-
 	for local_player_id: int in local_players.keys():
 		if local_player_id == LocalCoopManager.PRIMARY_SLOT:
 			continue
 		if not local_player_id in active_slots:
 			LobbyManager.remove_local_player(local_player_id)
 
-
-func _toast_on_modal(_local_player_id: int, reason: String, modal: DeviceMappingModal) -> void:
-	if is_instance_valid(modal):
-		modal.show_toast(reason)
-
-
-func _detach_toast(toast_handler: Callable) -> void:
-	if seat_rejected.is_connected(toast_handler):
-		seat_rejected.disconnect(toast_handler)
+	for slot: int in active_slots:
+		if slot == LocalCoopManager.PRIMARY_SLOT:
+			continue
+		if not local_players.has(slot):
+			LobbyManager.add_local_player(slot)
 
 
 func _on_reject_add_player(local_player_id: int, reason: String) -> void:
-	# "seat already exists" means a live seat owns these devices; don't strip them.
-	if LobbyManager.get_local_players().has(local_player_id):
+	# A live seat owns these devices; don't strip them. "seat already exists" means the
+	# server has the seat even if this client hasn't replicated it yet.
+	if reason == "seat already exists" or LobbyManager.get_local_players().has(local_player_id):
 		return
 
 	var devices: Array[int] = LocalCoopManager.get_devices_for_player(local_player_id)

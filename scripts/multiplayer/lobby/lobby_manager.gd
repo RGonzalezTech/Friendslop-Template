@@ -127,9 +127,14 @@ func _add_player(peer_id: int, local_player_id: int = DEFAULT_LOCAL_PLAYER_ID) -
 #region Player API
 
 ## Returns true if the lobby has capacity for another player.
-## Computes live from the container child count — never drifts.
+## Computes live from the container children — never drifts. Players queued for
+## deletion are not counted, so a seat released this frame frees its slot immediately.
 func has_room() -> bool:
-	return _lobby_players_container.get_child_count() < current_lobby.max_players
+	var count := 0
+	for child in _lobby_players_container.get_children():
+		if not child.is_queued_for_deletion():
+			count += 1
+	return count < current_lobby.max_players
 
 ## Simply creates a [LobbyPlayer], unless [param local_player_id] is not the default value.
 ## If [param local_player_id] is not the default value, it will try to find the host player

@@ -9,8 +9,10 @@ class OrchestratorTestBase:
 	var _saved_peer: MultiplayerPeer
 	var _saved_bindings: Dictionary
 	var _saved_provider: InputProvider
+	var _saved_max_players: int
 
 	func before_each() -> void:
+		_saved_max_players = LobbyManager.current_lobby.max_players
 		_saved_bindings = LocalCoopManager.get_bindings()
 		_saved_provider = LocalCoopManager.input_provider
 		# Report pads 0-2 as connected so restore_bindings re-binds them.
@@ -98,11 +100,21 @@ class TestLifecycle:
 class TestCommit:
 	extends OrchestratorTestBase
 
+	var _rejections: Array = []
+
 	func before_each() -> void:
 		super.before_each()
 		_use_offline_peer()
 		_free_lobby_players()
 		_add_player(LocalCoopManager.PRIMARY_SLOT)
+		_rejections = []
+		_orchestrator.seat_rejected.connect(
+				func(local_player_id: int, reason: String) -> void:
+					_rejections.append([local_player_id, reason]))
+
+	func after_each() -> void:
+		LobbyManager.current_lobby.max_players = _saved_max_players
+		super.after_each()
 
 	func test_commit_adds_seat_for_active_guest_slot() -> void:
 		LocalCoopManager.bind_device(0, 1)
@@ -142,6 +154,20 @@ class TestCommit:
 		assert_eq(LobbyManager.get_local_players().size(), count,
 				"second commit must not change the seat count")
 		assert_eq(count, 2, "primary + one guest")
+
+	func test_commit_moving_guest_pad_in_full_lobby_keeps_new_seat() -> void:
+		_add_player(1)
+		LobbyManager.current_lobby.max_players = 2  # primary + seat 1 = full
+		LocalCoopManager.bind_device(0, 2)
+		_rejections = []
+
+		_orchestrator.commit_mapping()
+		await get_tree().process_frame
+
+		assert_not_null(LobbyManager.get_player(_peer_id(), 2), "seat 2 should exist")
+		assert_null(LobbyManager.get_player(_peer_id(), 1), "seat 1 should be gone")
+		assert_eq(_rejections.size(), 0, "no rejection")
+		assert_eq(LocalCoopManager.get_player_for_device(0), 2, "pad stays on seat 2")
 
 	func test_snapshot_allows_commit_in_a_new_session() -> void:
 		LocalCoopManager.bind_device(0, 1)
@@ -189,12 +215,10 @@ class TestRejection:
 		_use_offline_peer()
 		_free_lobby_players()
 		_add_player(LocalCoopManager.PRIMARY_SLOT)
-		var saved_max: int = LobbyManager.current_lobby.max_players
 		LobbyManager.current_lobby.max_players = 1  # no room: host-side reject fires sync
 		LocalCoopManager.bind_device(0, 1)
 
 		_orchestrator.commit_mapping()
-		LobbyManager.current_lobby.max_players = saved_max
 
 		assert_eq(LocalCoopManager.get_player_for_device(0), LocalCoopManager.PRIMARY_SLOT,
 				"rejection after commit must still revert the device")
@@ -213,3 +237,42 @@ class TestRejection:
 		assert_eq(LocalCoopManager.get_player_for_device(0), 1,
 				"a live seat keeps its devices")
 		assert_eq(_rejections.size(), 0, "no seat_rejected for a live seat")
+
+	func test_seat_already_exists_rejection_keeps_devices_even_without_local_player() -> void:
+		# The server has the seat; the client just hasn't replicated it yet.
+		LocalCoopManager.bind_device(0, 1)
+
+		_orchestrator._on_reject_add_player(1, "seat already exists")
+
+		assert_eq(LocalCoopManager.get_player_for_device(0), 1)
+		assert_eq(_rejections.size(), 0)
+
+
+class TestAttach:
+	extends OrchestratorTestBase
+
+	const MODAL_SCENE := preload("res://scenes/ui/device_mapping/DeviceMappingModal.tscn")
+
+	var _modal: DeviceMappingModal
+
+	func before_each() -> void:
+		super.before_each()
+		_modal = MODAL_SCENE.instantiate() as DeviceMappingModal
+		add_child_autofree(_modal)
+
+	func test_attach_twice_connects_once_without_error() -> void:
+		_orchestrator.attach(_modal)
+		_orchestrator.attach(_modal)
+
+		assert_eq(_modal.mapping_confirmed.get_connections().size(), 1)
+		assert_eq(_modal.mapping_cancelled.get_connections().size(), 1)
+
+	func test_attach_does_not_route_rejections_to_modal() -> void:
+		_orchestrator.attach(_modal)
+		_modal.show_modal()
+		LocalCoopManager.bind_device(0, 1)
+
+		LobbyManager.reject_add_player.emit(1, "lobby full")
+
+		assert_false(_modal._toast_panel.visible, "orchestrator no longer toasts on the modal")
+		assert_eq(_orchestrator.seat_rejected.get_connections().size(), 0)
