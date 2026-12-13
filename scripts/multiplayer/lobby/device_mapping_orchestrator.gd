@@ -23,6 +23,22 @@ func _exit_tree() -> void:
 	LobbyManager.reject_add_player.disconnect(_on_reject_add_player)
 
 
+## Wires a `DeviceMappingModal` to this orchestrator: takes the snapshot, commits on
+## `mapping_confirmed`, reverts on `mapping_cancelled`, and shows rejected-seat reasons
+## as toasts while the modal is alive. The toast hookup is dropped once the modal closes
+## or is freed; the orchestrator itself stays connected to `LobbyManager`.
+func attach(modal: DeviceMappingModal) -> void:
+	take_snapshot()
+	var toast_handler := _toast_on_modal.bind(modal)
+	seat_rejected.connect(toast_handler)
+	var detach := _detach_toast.bind(toast_handler)
+	modal.mapping_confirmed.connect(commit_mapping)
+	modal.mapping_cancelled.connect(revert_to_snapshot)
+	modal.mapping_confirmed.connect(detach)
+	modal.mapping_cancelled.connect(detach)
+	modal.tree_exiting.connect(detach)
+
+
 ## Records the current device bindings and starts a new modal session.
 func take_snapshot() -> void:
 	_snapshot = LocalCoopManager.get_bindings()
@@ -55,6 +71,16 @@ func commit_mapping() -> void:
 			continue
 		if not local_player_id in active_slots:
 			LobbyManager.remove_local_player(local_player_id)
+
+
+func _toast_on_modal(_local_player_id: int, reason: String, modal: DeviceMappingModal) -> void:
+	if is_instance_valid(modal):
+		modal.show_toast(reason)
+
+
+func _detach_toast(toast_handler: Callable) -> void:
+	if seat_rejected.is_connected(toast_handler):
+		seat_rejected.disconnect(toast_handler)
 
 
 func _on_reject_add_player(local_player_id: int, reason: String) -> void:
