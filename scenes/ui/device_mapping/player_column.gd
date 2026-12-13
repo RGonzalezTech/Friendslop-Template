@@ -2,13 +2,13 @@ class_name PlayerColumn
 extends Control
 
 @export var slot_index: int = 0
-@export var row_height: float = 48.0
 
 var _active: bool = false
 
-@onready var _label: Label = $MarginContainer/VBoxContainer/Label
-@onready var _status_label: Label = $MarginContainer/VBoxContainer/StatusLabel
-@onready var _bg: ColorRect = $MarginContainer/VBoxContainer/BG
+@onready var _label: Label = %Label
+@onready var _status_label: Label = %StatusLabel
+@onready var _bg: ColorRect = %BG
+@onready var _device_list: VBoxContainer = %DeviceList
 
 
 func set_slot(index: int) -> void:
@@ -22,12 +22,12 @@ func set_active(active: bool) -> void:
 	_status_label.text = "Active" if active else "Inactive"
 
 
-func get_target_position_for_device(device_id: int) -> Vector2:
-	var devices := LocalCoopManager.get_devices_for_player(slot_index)
-	var idx := devices.find(device_id)
-	if idx == -1:
-		idx = devices.size()  # append at end if not found
-	return global_position + Vector2(0, 155 + idx * row_height)
+## Places `row` in this column's device list, reparenting it if it already has a parent.
+func add_device_row(row: DeviceRow) -> void:
+	if row.get_parent():
+		row.reparent(_device_list, false)
+	else:
+		_device_list.add_child(row)
 
 
 func _ready() -> void:

@@ -38,3 +38,59 @@ class TestPlayerColumnSmoke:
 		_col.set_active(false)
 		var bg: ColorRect = _col.get_node("MarginContainer/VBoxContainer/BG")
 		assert_eq(bg.color, Color(0.3, 0.3, 0.3), "set_active(false) should set BG to grey")
+
+
+class TestPlayerColumnDeviceList:
+	extends GutTest
+
+	var _col_a: PlayerColumn
+	var _col_b: PlayerColumn
+	var _row_scene: PackedScene
+
+	func before_each() -> void:
+		var scene: PackedScene = load("res://scenes/ui/device_mapping/PlayerColumn.tscn")
+		_col_a = scene.instantiate()
+		_col_b = scene.instantiate()
+		add_child_autofree(_col_a)
+		add_child_autofree(_col_b)
+		_row_scene = load("res://scenes/ui/device_mapping/DeviceRow.tscn")
+
+	func _make_row(device_id: int) -> DeviceRow:
+		var row: DeviceRow = _row_scene.instantiate()
+		row.set_device_id(device_id)
+		return row
+
+	func test_add_device_row_parents_unparented_row_under_device_list() -> void:
+		var row := _make_row(0)
+		_col_a.add_device_row(row)
+		assert_eq(row.get_parent(), _col_a.get_node("%DeviceList"), "row should live in the device list")
+
+	func test_add_device_row_reparents_row_from_overlay() -> void:
+		var overlay := Control.new()
+		add_child_autofree(overlay)
+		var row := _make_row(0)
+		overlay.add_child(row)
+		_col_a.add_device_row(row)
+		assert_eq(row.get_parent(), _col_a.get_node("%DeviceList"), "row should move out of its old parent")
+		assert_eq(overlay.get_child_count(), 0, "old parent should be empty")
+
+	func test_moving_row_between_columns_empties_source() -> void:
+		var row := _make_row(0)
+		_col_a.add_device_row(row)
+		_col_b.add_device_row(row)
+		assert_eq(_col_a.get_node("%DeviceList").get_child_count(), 0, "column A should be empty")
+		assert_eq(_col_b.get_node("%DeviceList").get_child_count(), 1, "column B should hold the row")
+		assert_eq(row.get_parent(), _col_b.get_node("%DeviceList"))
+
+	func test_multiple_rows_stack_in_order() -> void:
+		var r0 := _make_row(0)
+		var r1 := _make_row(1)
+		_col_a.add_device_row(r0)
+		_col_a.add_device_row(r1)
+		var list: Control = _col_a.get_node("%DeviceList")
+		assert_eq(list.get_child(0), r0)
+		assert_eq(list.get_child(1), r1)
+
+	func test_scene_loads_and_instantiates() -> void:
+		assert_true(_col_a is PlayerColumn)
+
