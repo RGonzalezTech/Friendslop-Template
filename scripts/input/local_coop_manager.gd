@@ -5,7 +5,7 @@ extends Node
 ##
 ## Owns the device→seat mapping. The network only needs "this peer has
 ## N players," not "gamepad 2 is seat 1" — this manager owns that mapping.
-## Network handshake is triggered explicitly by the UI via [method LobbyManager.add_local_player].[br][br]
+## Network handshake is triggered by `DeviceMappingOrchestrator` via `LobbyManager.add_local_player`.[br][br]
 ##
 ## [b]Example:[/b]
 ## [codeblock]
@@ -28,7 +28,9 @@ const NO_SLOT: int = -1
 ## Emitted when a device is bound to a slot.
 signal device_bound(device_id: int, slot: int)
 
-## Emitted when a device is unbound from a slot (explicit unbind or disconnect).
+## Emitted when a device is removed from its slot — explicit `unbind_device`
+## or physical disconnection. NOT emitted during `bind_device` rebinding;
+## consumers use `device_bound` for repositioning on slot changes.
 signal device_unbound(device_id: int, slot: int)
 
 ## Emitted when a slot transitions from empty to having at least one device.
@@ -69,9 +71,11 @@ func _ready() -> void:
 
 #region Public API — Mapping
 
-## Binds [param device_id] to [param slot].
-## [param device_id] of [constant MKB] is a no-op.
-## If the device is already bound to another slot, it is auto-unbound first.
+## Binds `device_id` to `slot`.
+## A `device_id` of `MKB` is a no-op.
+## If the device is already bound to another slot, it is unbound internally first —
+## `device_unbound` is NOT emitted (that signal means physical disconnection).
+## Consumers reposition rows via `device_bound` instead.
 func bind_device(device_id: int, slot: int) -> void:
 	if device_id == MKB:
 		return
@@ -80,12 +84,15 @@ func bind_device(device_id: int, slot: int) -> void:
 	if old_slot == slot:
 		# Already on the requested slot — nothing to do.
 		return
-	else:
-		# Leave the previous slot first.
-		# Handles signals and cleanup.
-		unbind_device(device_id)
 
-	# Binds the device, then emits slot_activated / slot_deactivated as slots fill or empty.
+	# Unbind from old slot internally — no device_unbound signal.
+	# device_unbound means "physically disconnected," not "rebound to another slot."
+	if old_slot != NO_SLOT:
+		_unbind_internal(device_id)
+		if _should_deactivate_slot(old_slot):
+			slot_deactivated.emit(old_slot)
+
+	# Bind to the new slot.
 	var new_slot_was_empty := not _slot_has_devices(slot)
 	_bind_internal(device_id, slot)
 
@@ -112,6 +119,33 @@ func unbind_device(device_id: int) -> void:
 	# If the slot is now empty (and not primary), emit deactivated.
 	if _should_deactivate_slot(old_slot):
 		slot_deactivated.emit(old_slot)
+
+
+## Returns a copy of the current device_id → slot mapping.
+## Mutating the result does not affect the manager. Pass it to
+## `restore_bindings` to roll back later.
+func get_bindings() -> Dictionary:
+	return _device_to_slot.duplicate()
+
+
+## Restores a mapping previously returned by `get_bindings`.
+## Snapshot devices that are still connected (MKB always; gamepads per
+## `input_provider.get_connected_joypads()`) are re-bound via `bind_device`.
+## Devices that disconnected since the snapshot are skipped, so no phantom
+## seat is activated. Devices currently bound but absent from the snapshot
+## go to `PRIMARY_SLOT`. `device_unbound` is not emitted for moves.
+func restore_bindings(snapshot: Dictionary) -> void:
+	# Devices unknown to the snapshot fall back to the primary slot.
+	for device_id: int in _device_to_slot.keys():
+		if device_id != MKB and not snapshot.has(device_id):
+			bind_device(device_id, PRIMARY_SLOT)
+
+	var connected: Array[int] = input_provider.get_connected_joypads()
+	for device_id: int in snapshot.keys():
+		if device_id == MKB or device_id not in connected:
+			continue
+		var slot: int = snapshot[device_id]
+		bind_device(device_id, slot)
 
 #endregion
 

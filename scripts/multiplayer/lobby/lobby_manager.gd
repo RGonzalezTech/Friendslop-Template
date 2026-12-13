@@ -127,9 +127,14 @@ func _add_player(peer_id: int, local_player_id: int = DEFAULT_LOCAL_PLAYER_ID) -
 #region Player API
 
 ## Returns true if the lobby has capacity for another player.
-## Computes live from the container child count — never drifts.
+## Computes live from the container children — never drifts. Players queued for
+## deletion are not counted, so a seat released this frame frees its slot immediately.
 func has_room() -> bool:
-	return _lobby_players_container.get_child_count() < current_lobby.max_players
+	var count := 0
+	for child in _lobby_players_container.get_children():
+		if not child.is_queued_for_deletion():
+			count += 1
+	return count < current_lobby.max_players
 
 ## Simply creates a [LobbyPlayer], unless [param local_player_id] is not the default value.
 ## If [param local_player_id] is not the default value, it will try to find the host player
@@ -234,6 +239,29 @@ func update_all_local_player_status(new_status: LobbyPlayer.Status) -> void:
 
 #endregion
 
+#region Device Mapping Wrappers
+
+## Called by `DeviceMappingOrchestrator` when a seat is committed on this peer.
+## On the server (host), runs the same validation as the RPC path directly
+## (`reject_add_player` is emitted on failure). On clients, sends an RPC to the server.
+func add_local_player(local_player_id: int) -> void:
+	if multiplayer.is_server():
+		_try_add_local_player(multiplayer.get_unique_id(), local_player_id)
+	else:
+		_request_add_player.rpc_id(1, local_player_id)
+
+## Called by `DeviceMappingOrchestrator` when a local seat is released on this peer.
+## The primary player (`DEFAULT_LOCAL_PLAYER_ID`) cannot be removed via this method.
+## On the server (host), runs the same logic as the RPC path directly. On clients, sends an RPC to the server.
+func remove_local_player(local_player_id: int) -> void:
+	if multiplayer.is_server():
+		_try_remove_local_player(multiplayer.get_unique_id(), local_player_id)
+	else:
+		_request_remove_player.rpc_id(1, local_player_id)
+
+#endregion
+
+
 #region Networking Signals
 
 func _on_connection_established() -> void:
@@ -285,53 +313,64 @@ func _on_scene_loading_update(is_loading: bool) -> void:
 
 #region Join Request RPCs
 
-## Called by LocalCoopManager when a new local seat is detected.
-## Server validates the sender, checks capacity, and spawns a LobbyPlayer.
+## Called by `DeviceMappingOrchestrator` (via `add_local_player`) when a new seat is committed.
+## Server validates the sender, checks capacity, and spawns a `LobbyPlayer`.
 @rpc("any_peer", "call_local", "reliable")
 func _request_add_player(local_player_id: int) -> void:
 	if not multiplayer.is_server():
 		return
+	_try_add_local_player(_get_request_sender_id(), local_player_id)
 
-	var peer_id := multiplayer.get_remote_sender_id()
-
-	# Check capacity
-	if not has_room():
-		_reject_add_player.rpc_id(peer_id, local_player_id, "lobby full")
-		return
-
-	# Validate: the peer must already have a "host" player (peer_id, 0)
-	# before it can add split-screen guests.
-	var host_player := get_player(peer_id, DEFAULT_LOCAL_PLAYER_ID)
-	if not host_player:
-		_reject_add_player.rpc_id(peer_id, local_player_id, "no host player for peer")
-		return
-
-	_add_player(peer_id, local_player_id)
-
-## Called by LocalCoopManager when a local seat is released.
+## Called by `DeviceMappingOrchestrator` (via `remove_local_player`) when a seat is released.
 ## Server looks up the player and frees it.
 @rpc("any_peer", "call_local", "reliable")
 func _request_remove_player(local_player_id: int) -> void:
 	if not multiplayer.is_server():
 		return
+	_try_remove_local_player(_get_request_sender_id(), local_player_id)
 
-	var peer_id := multiplayer.get_remote_sender_id()
+## Sent by the server to a specific peer when an add-player request fails.
+## `DeviceMappingOrchestrator` listens to `reject_add_player` to revert its binding.
+@rpc("authority", "call_local", "reliable")
+func _reject_add_player(local_player_id: int, reason: String) -> void:
+	reject_add_player.emit(local_player_id, reason)
 
-	# Can't remove the host player (local_player_id == 0).
-	# The host player is removed when the peer disconnects.
+## Returns the peer that sent the current RPC. A local (call_local) call reports 0,
+## which we treat as this peer.
+func _get_request_sender_id() -> int:
+	var sender_id := multiplayer.get_remote_sender_id()
+	if sender_id == 0:
+		return multiplayer.get_unique_id()
+	return sender_id
+
+## Server-side validation shared by the RPC handler and the host branch of `add_local_player`.
+## Spawns the seat, or rejects it back to `peer_id` via `_reject_add_player`.
+func _try_add_local_player(peer_id: int, local_player_id: int) -> void:
+	if get_player(peer_id, local_player_id):
+		_reject_add_player.rpc_id(peer_id, local_player_id, "seat already exists")
+		return
+
+	if not has_room():
+		_reject_add_player.rpc_id(peer_id, local_player_id, "lobby full")
+		return
+
+	# The peer must already have a primary player (peer_id, 0) before it can add guests.
+	if not get_player(peer_id, DEFAULT_LOCAL_PLAYER_ID):
+		_reject_add_player.rpc_id(peer_id, local_player_id, "no host player for peer")
+		return
+
+	_add_player(peer_id, local_player_id)
+
+## Server-side removal shared by the RPC handler and the host branch of `remove_local_player`.
+## The primary player is removed only when its peer disconnects.
+func _try_remove_local_player(peer_id: int, local_player_id: int) -> void:
 	if local_player_id == DEFAULT_LOCAL_PLAYER_ID:
-		push_warning("Cannot remove the host player via _request_remove_player")
+		push_warning("Cannot remove the primary player via remove_local_player. Use disconnect instead.")
 		return
 
 	var player := get_player(peer_id, local_player_id)
 	if player:
 		player.queue_free()
-
-## Sent by the server to a specific client when _request_add_player fails.
-## LocalCoopManager listens for this to revert its binding.
-@rpc("authority", "call_local", "reliable")
-func _reject_add_player(local_player_id: int, reason: String) -> void:
-	reject_add_player.emit(local_player_id, reason)
 
 #endregion
 

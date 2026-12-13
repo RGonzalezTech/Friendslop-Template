@@ -54,8 +54,13 @@ func setup_device_specific_actions() -> void:
         _clone_and_configure_device_action(base_action_name)
 
 func _unhandled_input(event: InputEvent) -> void:
+    _route(event)
+
+## Emits `action_detected` and marks `event` handled if it matches a monitored action.
+## Subclasses call this from a different input stage (see `PriorityActionRouter`).
+func _route(event: InputEvent) -> void:
     for action_name in _device_specific_action_names:
-        if not event.is_action(action_name, true):
+        if not _matches(event, action_name):
             continue
 
         var base_action_name = base_action_from_device_action(action_name)
@@ -63,6 +68,17 @@ func _unhandled_input(event: InputEvent) -> void:
         if is_inside_tree():
             get_viewport().set_input_as_handled()
         return
+
+## True if `event` triggers `action_name` for this router.
+## ALL ignores the device stored on the action's events (stock `ui_*` joypad events are
+## stored with device 0), so every gamepad is heard. Other modes keep the device filter.
+func _matches(event: InputEvent, action_name: String) -> bool:
+    if device_id != ALL:
+        return event.is_action(action_name, true)
+    for action_event: InputEvent in InputMap.action_get_events(action_name):
+        if action_event.is_match(event, true):
+            return true
+    return false
 
 ## returns the specific action strength for this device
 func get_strength(action: String) -> float:

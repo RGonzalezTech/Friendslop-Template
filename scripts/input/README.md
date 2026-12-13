@@ -38,6 +38,8 @@ sequenceDiagram
 ## Why do this?
 
 - **Multiplayer Ready**: Easily assign `device_id` to different players. The template handles the `InputMap` cloning for you.
+- **`ActionRouter.ALL` hears every device.** It matches against the base action's events and ignores the device stored on them, so stock `ui_*` actions (whose joypad events are stored as device 0) fire for every gamepad.
+- **`PriorityActionRouter` beats GUI focus.** A plain `ActionRouter` listens in `_unhandled_input`, so a focused `Control` eats `ui_left`/`ui_right` for focus navigation first. `PriorityActionRouter` routes in `_input` instead; use it in menus where monitored actions must win over focus (e.g. `DeviceMappingModal`).
 - **Input Neutrality**: Swap between Human, AI, or any other inputs by swapping the `ActionRouter` node.
 - **Testing**: Mock inputs easily by calling `action_detected.emit()` from your test scripts.
 - **Hybrid Look Logic**: `GameActionRouter2D` automatically switches between Mouse and Gamepad look logic depending on the last used device.
@@ -55,10 +57,18 @@ sequenceDiagram
 
 ### API
 
+**Constants**
+
+- `MKB: int = -1` — The device ID representing mouse and keyboard.
+- `PRIMARY_SLOT: int = 0` — The slot that MKB permanently occupies.
+- `NO_SLOT: int = -1` — Sentinel meaning "this device is not bound to any slot."
+
 **Mapping**
 
 - `bind_device(device_id, slot)` — Assign a gamepad to a slot. Auto-unbinds from any previous slot. No-op for MKB.
 - `unbind_device(device_id)` — Release a gamepad. No-op for MKB or unknown devices.
+- `get_bindings() → Dictionary` — Copy of the device_id → slot mapping. Mutating it doesn't affect the manager.
+- `restore_bindings(snapshot)` — Re-binds a `get_bindings()` snapshot (used to cancel the device-mapping modal). Disconnected gamepads in the snapshot are skipped; devices not in the snapshot go to slot 0.
 
 **Queries**
 

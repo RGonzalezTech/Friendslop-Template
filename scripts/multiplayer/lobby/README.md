@@ -6,6 +6,7 @@ This folder contains the nodes for tracking connected players and their name/sta
 
 -   [`LobbyManager`](./lobby_manager.gd): This autoload orchestrates the lobby & lobby player lifecycles, handling player joins/leaves, status updates, and it leverages [SceneManager](../../core/README.md) for scene transitions.
     - The [Lobby](./lobby.gd) node is a data container that represents the current lobby status and the active map.
+-   [`DeviceMappingOrchestrator`](./device_mapping_orchestrator.gd): `Node` that bridges the device-mapping modal to the lobby. `take_snapshot()`/`revert_to_snapshot()` bracket the modal session; `commit_mapping()` removes empty guest seats first, then adds new ones (so a moved seat frees capacity), via `LobbyManager.add_local_player`/`remove_local_player`. It stays connected to `LobbyManager.reject_add_player` while in the tree, moves a rejected seat's devices back to the primary slot, and emits `seat_rejected` (the owning lobby UI listens to it to notify the player; the modal itself is usually gone by then). A `"seat already exists"` rejection is ignored, since the server already has that seat. See the [modal README](../../../scenes/ui/device_mapping/README.md).
 -   [LobbyPlayer](./lobby_player.gd): Represents a single player (a "node" under a network peer).
     - **Identity**: Each player is uniquely identified by the combination of `peer_id` and `local_player_id`.
     - **Naming**: Primary players (`local_player_id == 0`) have a configurable name. Guest players (`local_player_id > 0`) automatically derive their name from their parent (Primary) player.
@@ -79,23 +80,33 @@ While a `peer_id` represents a network connection, a `local_player_id` represent
 
 #### Join Request/Response Protocol
 
-`LocalCoopManager` communicates with `LobbyManager` via three RPCs to add and remove split-screen seats. The flow is server-authoritative — clients request, the server validates and acts.
+`DeviceMappingOrchestrator` communicates with `LobbyManager` (`LocalCoopManager` itself has no network effects) via RPCs to add and remove split-screen seats. The flow is server-authoritative — clients request, the server validates and acts.
 
-**Capacity check**: `LobbyManager.has_room()` compares `_lobby_players_container.get_child_count()` against `current_lobby.max_players`. It reads the container directly rather than tracking a separate counter, so it can never drift.
+**Public wrappers**: `LobbyManager` exposes two convenience methods that `DeviceMappingOrchestrator` uses instead of raw RPCs:
+
+- `add_local_player(local_player_id: int)` — Server: runs the same validation as the RPC path (`_try_add_local_player`), emitting `reject_add_player` on failure. Client: sends `_request_add_player` RPC to server.
+- `remove_local_player(local_player_id: int)` — Server: frees the `LobbyPlayer` directly. Client: sends `_request_remove_player` RPC. Guards against removing `DEFAULT_LOCAL_PLAYER_ID` (host), which is a no-op with a warning.
+
+Rejections come back as `_reject_add_player` → the `reject_add_player(local_player_id, reason)` signal. Reasons: `"seat already exists"`, `"lobby full"`, `"no host player for peer"`.
+
+**Capacity check**: `LobbyManager.has_room()` counts `_lobby_players_container` children that are not `is_queued_for_deletion()` and compares that against `current_lobby.max_players`. It reads the container directly (a seat released this frame no longer counts) rather than tracking a separate counter, so it can never drift.
 
 ```mermaid
 sequenceDiagram
-    participant LCM as LocalCoopManager
+    participant Orch as DeviceMappingOrchestrator
     participant LM as LobbyManager (Server)
     participant LP as LobbyPlayer
 
-    Note over LCM, LM: Adding a guest seat
-    LCM->>LM: _request_add_player(local_id)
+    Note over Orch, LM: Adding a guest seat
+    Orch->>LM: add_local_player(local_id)
     activate LM
-    alt lobby full
-        LM-->>LCM: _reject_add_player(local_id, "lobby full")
+    Note right of LM: server: _try_add_local_player<br/>client: _request_add_player RPC
+    alt seat already exists
+        LM-->>Orch: _reject_add_player(local_id, "seat already exists")
+    else lobby full
+        LM-->>Orch: _reject_add_player(local_id, "lobby full")
     else no host player for peer
-        LM-->>LCM: _reject_add_player(local_id, "no host player for peer")
+        LM-->>Orch: _reject_add_player(local_id, "no host player for peer")
     else success
         LM->>LM: _add_player(peer_id, local_id)
         LM->>LP: spawn LobbyPlayer
@@ -105,9 +116,10 @@ sequenceDiagram
     end
     deactivate LM
 
-    Note over LCM, LM: Removing a guest seat
-    LCM->>LM: _request_remove_player(local_id)
+    Note over Orch, LM: Removing a guest seat
+    Orch->>LM: remove_local_player(local_id)
     activate LM
+    Note right of LM: server: _try_remove_local_player<br/>client: _request_remove_player RPC
     alt local_id == 0 (host)
         Note right of LM: Refused — host removed<br/>on peer disconnect
     else player found

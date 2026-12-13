@@ -39,6 +39,7 @@ This is a Godot 4.4 starter kit designed to get your multiplayer game running qu
 
 *   `addons/`: Third-party tools (I always start with [GUT](https://gut.readthedocs.io/en/v9.5.0/) in my projects).
 *   `scenes/`: All your .tscn files (Menus, Levels, UI).
+    *   [`ui/device_mapping/`](scenes/ui/device_mapping/README.md): Gamepad-to-seat assignment modal.
     *   Gameplay scenes should contain and manage their own logic and state when possible.
 *   `scripts/`: The brains
     *   [`core/`](scripts/core/README.md): The Scene Manager nodes.
