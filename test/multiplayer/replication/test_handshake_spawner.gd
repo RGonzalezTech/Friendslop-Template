@@ -115,3 +115,35 @@ func test_late_join_catchup():
 	if client_container.get_child_count() > 0:
 		var node = client_container.get_child(0)
 		assert_eq(node.get_meta("test_hp"), 50, "Catchup params should be correct")
+
+# --- Sync state (used by NetworkLevelRoot to hold the loading screen) ---
+
+func test_spawner_joins_group():
+	assert_true(server_spawner.is_in_group(HandshakeSpawner.GROUP), "Server spawner should be in the group")
+	assert_true(client_spawner.is_in_group(HandshakeSpawner.GROUP), "Client spawner should be in the group")
+
+func test_server_spawner_is_synced_immediately():
+	assert_true(server_spawner.is_synced(), "Server owns the world state, so it is always synced")
+
+func test_client_spawner_syncs_after_replay_ack():
+	watch_signals(client_spawner)
+	assert_false(client_spawner.is_synced(), "Client should not be synced before the replay")
+
+	await wait_for_signal(client_spawner.synced, 2.0)
+
+	assert_true(client_spawner.is_synced(), "Client should be synced after the replay ack")
+	assert_signal_emit_count(client_spawner, "synced", 1)
+
+func test_replayed_entities_exist_when_synced_fires():
+	server_spawner.spawn("mock_unit", {"hp": 7})
+	await wait_process_frames(1)
+	# Drop whatever the live broadcast delivered, so only the replay can restore it.
+	for child in client_container.get_children():
+		child.free()
+	client_spawner._spawned.clear()
+
+	var counts: Array[int] = []
+	client_spawner.synced.connect(func(): counts.append(client_container.get_child_count()))
+	await wait_for_signal(client_spawner.synced, 2.0)
+
+	assert_eq(counts, [1], "Replayed entities should be in the tree before synced fires")
