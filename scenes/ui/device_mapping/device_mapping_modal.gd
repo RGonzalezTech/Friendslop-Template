@@ -1,31 +1,68 @@
 class_name DeviceMappingModal
 extends PopupPanel
+## Modal for assigning input devices to local co-op seats.
+##
+## Owns the `PlayerColumn` grid and one `DeviceRow` per device. Moving a device
+## means reparenting its row into the column of its new slot. Any close other
+## than Submit counts as a cancel.
+
+## Emitted when Submit is pressed, just before the modal hides.
+signal mapping_confirmed
+## Emitted once when the modal closes without Submit (Cancel, Esc, B, outside click).
+signal mapping_cancelled
+
+const COLUMN_SCENE := preload("res://scenes/ui/device_mapping/PlayerColumn.tscn")
+const ROW_SCENE := preload("res://scenes/ui/device_mapping/DeviceRow.tscn")
 
 @export var max_seats: int = 4
-
-signal mapping_confirmed
-signal mapping_cancelled
 
 var _columns: Array[PlayerColumn] = []
 var _device_rows: Dictionary  # int -> DeviceRow
 var _action_router: ActionRouter
+var _confirmed: bool = false
 
 @onready var _columns_container: HBoxContainer = %ColumnsContainer
-@onready var _overlay: Control = %Overlay
 @onready var _submit_btn: Button = %SubmitBtn
 @onready var _cancel_btn: Button = %CancelBtn
 @onready var _toast_panel: Panel = %ToastPanel
 @onready var _toast_label: Label = %ToastLabel
 
 
+func _enter_tree() -> void:
+	if not LocalCoopManager.device_bound.is_connected(_on_device_bound):
+		LocalCoopManager.device_bound.connect(_on_device_bound)
+	if not LocalCoopManager.device_unbound.is_connected(_on_device_unbound):
+		LocalCoopManager.device_unbound.connect(_on_device_unbound)
+
+
+func _exit_tree() -> void:
+	if LocalCoopManager.device_bound.is_connected(_on_device_bound):
+		LocalCoopManager.device_bound.disconnect(_on_device_bound)
+	if LocalCoopManager.device_unbound.is_connected(_on_device_unbound):
+		LocalCoopManager.device_unbound.disconnect(_on_device_unbound)
+
+
+func _ready() -> void:
+	_action_router = ActionRouter.new()
+	_action_router.device_id = ActionRouter.ALL
+	_action_router.actions_to_monitor = ["ui_left", "ui_right"]
+	_action_router.action_detected.connect(_on_input)
+	add_child(_action_router)
+
+	_submit_btn.pressed.connect(_on_submit_pressed)
+	_cancel_btn.pressed.connect(_on_cancel_pressed)
+	popup_hide.connect(_on_popup_hide)
+
+
+## Builds the columns and device rows for the current bindings and shows the modal.
+## Safe to call more than once: previous columns and rows are freed first.
 func show_modal(max_seats_override: int = -1) -> void:
 	if max_seats_override >= 0:
 		max_seats = max_seats_override
 
+	_confirmed = false
 	_build_columns()
 	_build_device_rows()
-	_setup_input()
-	_submit_btn.visible = multiplayer.is_server()
 	popup_centered()
 
 
@@ -41,62 +78,74 @@ func show_toast(message: String) -> void:
 	tween.tween_property(_toast_panel, "visible", false, 0)
 
 
-func _get_column(slot: int) -> PlayerColumn:
-	if slot >= 0 and slot < _columns.size():
-		return _columns[slot]
-	return null
-
-
 func _build_columns() -> void:
+	# Rows live inside columns, so clear them first. Free synchronously so a
+	# second show_modal() in the same frame can't see stale nodes.
+	_clear_rows()
 	for c in _columns:
-		c.queue_free()
+		_columns_container.remove_child(c)
+		c.free()
 	_columns.clear()
 
-	var ColumnScene := load("res://scenes/ui/device_mapping/PlayerColumn.tscn")
 	var active_slots := LocalCoopManager.get_active_slots()
 	for i in range(max_seats):
-		var col := ColumnScene.instantiate() as PlayerColumn
+		var col := COLUMN_SCENE.instantiate() as PlayerColumn
 		_columns_container.add_child(col)
 		col.set_slot(i)
 		col.set_active(i in active_slots)
 		_columns.append(col)
 
 
-func _build_device_rows() -> void:
-	for row in _device_rows.values():
-		row.queue_free()
+func _clear_rows() -> void:
+	for row: DeviceRow in _device_rows.values():
+		row.free()
 	_device_rows.clear()
 
-	var RowScene := load("res://scenes/ui/device_mapping/DeviceRow.tscn")
 
-	# MKB row
-	var mkb_row := RowScene.instantiate() as DeviceRow
-	mkb_row.set_device_id(LocalCoopManager.MKB)
-	_overlay.add_child(mkb_row)
-	_device_rows[LocalCoopManager.MKB] = mkb_row
+func _build_device_rows() -> void:
+	_ensure_row(LocalCoopManager.MKB)
+	for device_id in LocalCoopManager.input_provider.get_connected_joypads():
+		_ensure_row(device_id)
 
-	# Gamepad rows
-	for device_id in Input.get_connected_joypads():
-		var row := RowScene.instantiate() as DeviceRow
+
+## Creates the row for `device_id` if missing, then places it in its slot's column.
+func _ensure_row(device_id: int) -> void:
+	var row: DeviceRow = _device_rows.get(device_id)
+	if row == null:
+		row = ROW_SCENE.instantiate() as DeviceRow
 		row.set_device_id(device_id)
-		_overlay.add_child(row)
 		_device_rows[device_id] = row
+	_place_row(row, LocalCoopManager.get_player_for_device(device_id))
 
 
-func _setup_input() -> void:
-	_action_router = ActionRouter.new()
-	_action_router.device_id = ActionRouter.ALL
-	_action_router.actions_to_monitor = ["ui_left", "ui_right"]
-	_action_router.action_detected.connect(_on_input)
-	add_child(_action_router)
+func _place_row(row: DeviceRow, slot: int) -> void:
+	if _columns.is_empty():
+		return
+	# A slot beyond max_seats shouldn't happen; fall back to the primary column.
+	if slot < 0 or slot >= _columns.size():
+		slot = LocalCoopManager.PRIMARY_SLOT
+	_columns[slot].add_device_row(row)
+
+
+func _on_device_bound(device_id: int, _slot: int) -> void:
+	if _columns.is_empty():
+		return
+	_ensure_row(device_id)
+
+
+func _on_device_unbound(device_id: int, _slot: int) -> void:
+	var row: DeviceRow = _device_rows.get(device_id)
+	if row == null:
+		return
+	_device_rows.erase(device_id)
+	row.free()
 
 
 func _on_input(action_name: String, event: InputEvent) -> void:
-	if not (event is InputEventJoypadButton):
+	var pad_event := event as InputEventJoypadButton
+	if pad_event == null or not pad_event.pressed:
 		return
-	if not event.pressed:
-		return
-	var device_id := event.device
+	var device_id: int = pad_event.device
 	if device_id == LocalCoopManager.MKB:
 		return
 
@@ -111,16 +160,16 @@ func _on_input(action_name: String, event: InputEvent) -> void:
 
 
 func _on_submit_pressed() -> void:
+	_confirmed = true
 	mapping_confirmed.emit()
-	close()
+	hide()
 
 
 func _on_cancel_pressed() -> void:
-	mapping_cancelled.emit()
-	close()
+	hide()
 
 
-func _ready() -> void:
-	_submit_btn.pressed.connect(_on_submit_pressed)
-	_cancel_btn.pressed.connect(_on_cancel_pressed)
-	popup_hide.connect(queue_free)
+func _on_popup_hide() -> void:
+	if not _confirmed:
+		mapping_cancelled.emit()
+	queue_free()

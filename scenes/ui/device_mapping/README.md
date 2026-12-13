@@ -6,7 +6,7 @@ UI layer for assigning gamepads to local co-op seats. Host opens this modal from
 
 | Component | Class | Role |
 |---|---|---|
-| `device_mapping_modal.gd` | `DeviceMappingModal` | `PopupPanel` that orchestrates the UI: builds `PlayerColumn` grid and `DeviceRow` overlays, routes gamepad D-pad input to move devices between columns. Submit button visible only to the server. |
+| `device_mapping_modal.gd` | `DeviceMappingModal` | `PopupPanel` that orchestrates the UI: builds the `PlayerColumn` grid, owns one `DeviceRow` per device (moved by reparenting into the slot's column, created/freed on `device_bound`/`device_unbound`), and routes gamepad D-pad input to move devices between columns. Submit is visible on every peer; any close other than Submit emits `mapping_cancelled`. |
 | `device_row.gd` | `DeviceRow` | Per-device chip showing icon + label (e.g. "Gamepad 0", "Keyboard"). Lerps its position to the target column when the device is rebound. Listens to `LocalCoopManager.device_bound`/`device_unbound`. |
 | `player_column.gd` | `PlayerColumn` | Column card showing slot label ("Player 1"–"Player 4") and active/inactive status. Provides position lookup for `DeviceRow` lerp targets. |
 | `scripts/multiplayer/lobby/device_mapping_orchestrator.gd` | `DeviceMappingOrchestrator` | `Node` logic class: takes a snapshot before the modal opens, reverts on cancel, commits on confirm (maps `LocalCoopManager` bindings → `LobbyManager.add_local_player`/`remove_local_player` calls). Stays connected to `reject_add_player` while in the tree, reverts a rejected seat's devices, and emits `seat_rejected`. |
