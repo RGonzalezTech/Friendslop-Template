@@ -8,6 +8,14 @@ extends Node
 signal spawned(node: Node, request: SpawnRequest)
 ## Emitted when an entity is despawned locally.
 signal despawned(s_id: String)
+## Client-Side: Emitted once, when the server acks the spawn replay.
+## Every replayed entity is already in the tree when this fires.
+## The server never emits it; it is synced from the start (see `is_synced()`).
+signal synced()
+
+## Group every spawner joins, so a `NetworkLevelRoot` can find the spawners
+## it must wait on before hiding the loading screen.
+const GROUP: StringName = &"handshake_spawners"
 
 ## Maps Labels (e.g., "enemy_grunt") to SpawnableResource resources.
 @export var spawnables: Dictionary[String, SpawnableResource] = {}
@@ -20,19 +28,33 @@ var _spawn_node: Node
 var _spawned: Dictionary[String, SpawnRequest] = {}
 
 var _handshake: HandshakeRetryTimer
+var _is_synced: bool = false
 
 #region init
 
 func _enter_tree() -> void:
 	assert(spawn_path, "HandshakeSpawner must have a spawn_path")
+	add_to_group(GROUP)
 
 func _ready() -> void:
 	_spawn_node = get_node(spawn_path)
 
-	if not multiplayer.is_server():
+	if multiplayer.is_server():
+		# The server owns the world state, so there is nothing to catch up on.
+		_is_synced = true
+	else:
 		_handshake = HandshakeRetryTimer.new()
 		_handshake.sync_requested.connect(func(): _rpc_request_spawn_replay.rpc_id(1))
 		add_child(_handshake)
+
+#endregion
+
+#region Sync API
+
+## True once this spawner holds the server's full spawn history.
+## Always true on the server; on clients, true after the replay ack.
+func is_synced() -> bool:
+	return _is_synced
 
 #endregion
 
@@ -127,9 +149,16 @@ func _rpc_request_spawn_replay() -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_ack_spawn_replay() -> void:
-	# Server -> Client: Acknowledge the spawn replay request
+	# Server -> Client: Acknowledge the spawn replay request.
+	# Reliable RPCs arrive in order, so every replayed _rpc_spawn has run by now.
 	if _handshake:
 		_handshake.ack()
+
+	if _is_synced:
+		# A retry can get acked twice; only announce the first one.
+		return
+	_is_synced = true
+	synced.emit()
 
 
 @rpc("authority", "call_local", "reliable")
