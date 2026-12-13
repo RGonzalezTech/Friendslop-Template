@@ -48,9 +48,11 @@ sequenceDiagram
 
 ## Invariants
 
-- **MKB is permanent slot 0.** The MKB `DeviceRow` cannot be moved. `bind_device(MKB, ...)` is a no-op in `LocalCoopManager`.
-- **Submit button is server-only.** `_submit_btn.visible = multiplayer.is_server()`. Clients see the modal but cannot commit changes.
+- **MKB is permanent slot 0.** The modal ignores D-pad input from MKB, and `bind_device(MKB, ...)` is a no-op in `LocalCoopManager`.
+- **Submit is visible on every peer.** Each peer commits its own local seats through the orchestrator (`LobbyManager.add_local_player`/`remove_local_player`); the server validates and may answer with `reject_add_player`.
+- **Any close other than Submit is a cancel.** Cancel button, Esc, B, and outside click all emit `mapping_cancelled`, which reverts bindings.
 - **Modal is self-cleaning.** `popup_hide` triggers `queue_free()` — no external cleanup needed.
+- **Rows follow hot-plug.** `device_bound` creates/places a row, `device_unbound` frees it. Devices are placed by container reparenting, never by position.
 - **D-pad wraps at edges.** `ui_left` from slot 0 wraps to `max_seats - 1`; `ui_right` from the last slot wraps to 0.
 - **Icon comes from scene ExtResource**, not `preload()`, for cross-platform import compatibility.
 
