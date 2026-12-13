@@ -71,11 +71,11 @@ func _ready() -> void:
 
 #region Public API — Mapping
 
-## Binds [param device_id] to [param slot].
-## [param device_id] of [constant MKB] is a no-op.
+## Binds `device_id` to `slot`.
+## A `device_id` of `MKB` is a no-op.
 ## If the device is already bound to another slot, it is unbound internally first —
-## [signal device_unbound] is NOT emitted (that signal means physical disconnection).
-## Consumers reposition rows via [signal device_bound] instead.
+## `device_unbound` is NOT emitted (that signal means physical disconnection).
+## Consumers reposition rows via `device_bound` instead.
 func bind_device(device_id: int, slot: int) -> void:
 	if device_id == MKB:
 		return
@@ -119,6 +119,33 @@ func unbind_device(device_id: int) -> void:
 	# If the slot is now empty (and not primary), emit deactivated.
 	if _should_deactivate_slot(old_slot):
 		slot_deactivated.emit(old_slot)
+
+
+## Returns a copy of the current device_id → slot mapping.
+## Mutating the result does not affect the manager. Pass it to
+## `restore_bindings` to roll back later.
+func get_bindings() -> Dictionary:
+	return _device_to_slot.duplicate()
+
+
+## Restores a mapping previously returned by `get_bindings`.
+## Snapshot devices that are still connected (MKB always; gamepads per
+## `input_provider.get_connected_joypads()`) are re-bound via `bind_device`.
+## Devices that disconnected since the snapshot are skipped, so no phantom
+## seat is activated. Devices currently bound but absent from the snapshot
+## go to `PRIMARY_SLOT`. `device_unbound` is not emitted for moves.
+func restore_bindings(snapshot: Dictionary) -> void:
+	# Devices unknown to the snapshot fall back to the primary slot.
+	for device_id: int in _device_to_slot.keys():
+		if device_id != MKB and not snapshot.has(device_id):
+			bind_device(device_id, PRIMARY_SLOT)
+
+	var connected: Array[int] = input_provider.get_connected_joypads()
+	for device_id: int in snapshot.keys():
+		if device_id == MKB or device_id not in connected:
+			continue
+		var slot: int = snapshot[device_id]
+		bind_device(device_id, slot)
 
 #endregion
 

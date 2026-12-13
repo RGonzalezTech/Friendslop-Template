@@ -516,3 +516,77 @@ class TestPlug:
 			"Reconnected pad rebinds to PRIMARY_SLOT 0, not old slot")
 		assert_true(0 in mgr.get_devices_for_player(0),
 			"Pad 0 should be in slot 0 device list")
+
+
+class TestSnapshotRestore:
+	extends GutTest
+
+	var _mock
+	var _manager: LocalCoopManagerCode
+
+	func before_each() -> void:
+		_mock = double(InputProvider).new()
+		var pads: Array[int] = [0, 1, 2]
+		stub(_mock, "get_connected_joypads").to_return(pads)
+		_manager = LocalCoopManagerCode.new()
+		_manager.input_provider = _mock
+		add_child_autofree(_manager)
+
+	func test_restore_after_rebinding() -> void:
+		_manager.bind_device(0, 1)
+		_manager.bind_device(1, 2)
+		var snapshot := _manager.get_bindings()
+		_manager.bind_device(0, 2)
+		_manager.bind_device(1, 0)
+
+		_manager.restore_bindings(snapshot)
+
+		assert_eq(_manager.get_player_for_device(0), 1)
+		assert_eq(_manager.get_player_for_device(1), 2)
+		assert_eq(_manager.get_player_for_device(2), 0)
+
+	func test_restore_skips_device_disconnected_after_snapshot() -> void:
+		_manager.bind_device(1, 2)
+		var snapshot := _manager.get_bindings()
+		var remaining: Array[int] = [0, 2]
+		stub(_mock, "get_connected_joypads").to_return(remaining)
+		_manager.unbind_device(1)
+		watch_signals(_manager)
+
+		_manager.restore_bindings(snapshot)
+
+		assert_signal_not_emitted(_manager.slot_activated)
+		assert_false(_manager.get_active_slots().has(2),
+			"Disconnected pad must not re-activate its slot")
+		assert_false(1 in _manager.get_devices_for_player(2))
+
+	func test_device_not_in_snapshot_goes_to_primary_slot() -> void:
+		var snapshot := _manager.get_bindings()
+		_manager.bind_device(2, 3)
+
+		_manager.restore_bindings(snapshot)
+
+		assert_eq(_manager.get_player_for_device(2), 0)
+		assert_true(2 in _manager.get_devices_for_player(0))
+		assert_false(_manager.get_active_slots().has(3))
+
+	func test_restore_does_not_emit_device_unbound() -> void:
+		_manager.bind_device(0, 1)
+		var snapshot := _manager.get_bindings()
+		_manager.bind_device(0, 2)
+		_manager.bind_device(2, 3)
+		watch_signals(_manager)
+
+		_manager.restore_bindings(snapshot)
+
+		assert_signal_not_emitted(_manager.device_unbound)
+		assert_signal_emitted_with_parameters(_manager.device_bound, [0, 1])
+
+	func test_get_bindings_returns_a_copy() -> void:
+		_manager.bind_device(0, 1)
+		var snapshot := _manager.get_bindings()
+		snapshot[0] = 5
+		snapshot[99] = 2
+
+		assert_eq(_manager.get_player_for_device(0), 1)
+		assert_false(_manager.get_bindings().has(99))
