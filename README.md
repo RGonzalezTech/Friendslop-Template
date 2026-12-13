@@ -5,10 +5,10 @@
 > Generally, this means that the graphics & UI are simple and to the point, but the core experience is present and polished.
 > I'm developing this template for my own personal use as a solid foundation for future friendslop ideas I'd like to explore.
 
-This is a Godot 4.4 starter kit designed to get your multiplayer game running quickly. It comes with scene synchronization, lobby, and player spawning systems. 
+This is a Godot 4.8 starter kit designed to get your multiplayer game running quickly. It comes with scene synchronization, lobby, and player spawning systems. 
 
 [![Tests](https://img.shields.io/github/actions/workflow/status/RGonzalezTech/Friendslop-Template/testing.yml?style=for-the-badge&logo=github&label=Tests)](https://github.com/RGonzalezTech/Friendslop-Template/actions/workflows/testing.yml)
-[![Godot Version](https://img.shields.io/badge/Godot-4.4-%23478cbf?logo=godot-engine&logoColor=white&style=for-the-badge)](https://godotengine.org/)
+[![Godot Version](https://img.shields.io/badge/Godot-4.8-%23478cbf?logo=godot-engine&logoColor=white&style=for-the-badge)](https://godotengine.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 [![Stars](https://img.shields.io/github/stars/RGonzalezTech/Friendslop-Template?style=for-the-badge&logo=github)](https://github.com/RGonzalezTech/Friendslop-Template/stargazers)
 [![Forks](https://img.shields.io/github/forks/RGonzalezTech/Friendslop-Template?style=for-the-badge&logo=github)](https://github.com/RGonzalezTech/Friendslop-Template/network/members)
@@ -50,7 +50,7 @@ This is a Godot 4.4 starter kit designed to get your multiplayer game running qu
 ## 🛠️ Getting Started
 
 1.  **Clone or Fork**: Manually clone or fork this repository to your account (GitHub Templates do not support Git LFS).
-2.  **Open in Godot**: Open the project in **Godot 4.4** or later.
+2.  **Open in Godot**: Open the project in **Godot 4.8** or later.
 3.  **Run & Play**: Run the project to host or join a lobby right away.
 
 ## Philosophy
