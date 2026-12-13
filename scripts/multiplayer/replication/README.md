@@ -51,6 +51,7 @@ sequenceDiagram
         Server->>Spawner: _rpc_ack_spawn_replay()
         
         Spawner->>Timer: ack()
+        Spawner-->>Spawner: signal synced()
     end
 ```
 
@@ -60,6 +61,7 @@ sequenceDiagram
     - You map a label to a resource path in the `spawnables` dictionary.
     - When you call `spawn(type, params)`, it will use the `type` => `SpawnableResource` to `resource.spawn(params)` spawn the node.
     - When you call `despawn_id(s_id)`, it will use the `type` => `SpawnableResource` to `resource.teardown(node)` despawn the node.
+    - Every spawner joins the `HandshakeSpawner.GROUP` group. `is_synced()` is true on the server, and on a client once the replay is acked; the `synced` signal fires at that moment, with every replayed node already in the tree. `NetworkLevelRoot` uses this to hold the loading screen until the world is caught up ([core README](../../core/README.md#waiting-for-spawners-before-hiding-the-loading-screen)).
 -   **`HandshakeSynchronizer`**: An extension of the [MultiplayerSynchronizer](https://docs.godotengine.org/en/stable/tutorials/multiplayer/multiplayer_synchronizer.html) that only enables syncing when the client has requested it.
 -   **`HandshakeRetryTimer`**: A helper that ensures requests are sent repeatedly until the server acknowledges them, overcoming potential packet loss or an un-ready scene tree.
 -   **`SpawnRequest`**: A data object representing a pending spawn operation, including its type and specific parameters.
