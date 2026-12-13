@@ -200,6 +200,18 @@ class TestFocus:
 			assert_eq(btn.get_node(btn.focus_neighbor_left), btn, "left stays on %s" % btn.name)
 			assert_eq(btn.get_node(btn.focus_neighbor_right), btn, "right stays on %s" % btn.name)
 
+	func test_dpad_moves_pad_while_confirm_has_focus() -> void:
+		# Through the real input pipeline: GUI focus navigation must not swallow the press.
+		# Pad 0 because stock ui_right is stored as device 0, so only pad 0 triggers focus nav.
+		assert_true(_modal._submit_btn.has_focus())
+		for pressed: bool in [true, false]:
+			var ev := _pad_event(0, pressed)
+			ev.button_index = JOY_BUTTON_DPAD_RIGHT
+			Input.parse_input_event(ev)
+			await wait_process_frames(2)
+		assert_eq(LocalCoopManager.get_player_for_device(0), 1, "Gamepad 0 should move to slot 1")
+		assert_true(_modal._submit_btn.has_focus(), "Confirm keeps focus")
+
 
 class TestExitTreeCancel:
 	extends ModalTestBase

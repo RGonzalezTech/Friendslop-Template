@@ -48,7 +48,8 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
-	_action_router = ActionRouter.new()
+	# Priority router: sees left/right before focus navigation on the focused Confirm.
+	_action_router = PriorityActionRouter.new()
 	_action_router.device_id = ActionRouter.ALL
 	_action_router.actions_to_monitor = ["ui_left", "ui_right"]
 	_action_router.action_detected.connect(_on_input)
