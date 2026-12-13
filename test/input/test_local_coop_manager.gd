@@ -590,3 +590,16 @@ class TestSnapshotRestore:
 
 		assert_eq(_manager.get_player_for_device(0), 1)
 		assert_false(_manager.get_bindings().has(99))
+
+	func test_restoring_current_bindings_emits_nothing() -> void:
+		_manager.bind_device(0, 1)
+		var snapshot := _manager.get_bindings()
+		watch_signals(_manager)
+
+		_manager.restore_bindings(snapshot)
+
+		assert_signal_not_emitted(_manager.slot_activated)
+		assert_signal_not_emitted(_manager.slot_deactivated)
+		assert_signal_not_emitted(_manager.device_bound)
+		assert_eq(_manager.get_player_for_device(0), 1,
+			"Pad 0 should stay on slot 1")
