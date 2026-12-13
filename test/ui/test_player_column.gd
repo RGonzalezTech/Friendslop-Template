@@ -77,7 +77,7 @@ class TestPlayerColumnLiveState:
 	func test_ignores_other_slots_activation() -> void:
 		add_child_autofree(_col)
 		_col.set_slot(2)
-		_col.set_active(false) # _ready showed Active for the default slot 0
+		_col.set_active(false)
 		LocalCoopManager.slot_activated.emit(3)
 		assert_eq(_status(), "Inactive", "another slot activating should not change this column")
 
