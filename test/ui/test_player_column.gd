@@ -40,6 +40,62 @@ class TestPlayerColumnSmoke:
 		assert_eq(bg.color, Color(0.3, 0.3, 0.3), "set_active(false) should set BG to grey")
 
 
+class TestPlayerColumnLiveState:
+	extends GutTest
+
+	var _col: PlayerColumn
+
+	func before_each() -> void:
+		var scene: PackedScene = load("res://scenes/ui/device_mapping/PlayerColumn.tscn")
+		_col = scene.instantiate()
+
+	func _title() -> String:
+		var label: Label = _col.get_node("%Label")
+		return label.text
+
+	func _status() -> String:
+		var label: Label = _col.get_node("%StatusLabel")
+		return label.text
+
+	func test_ready_titles_from_exported_slot_index() -> void:
+		_col.slot_index = 2
+		add_child_autofree(_col)
+		assert_eq(_title(), "Player 3", "_ready should title the column from slot_index")
+
+	func test_ready_marks_primary_slot_active() -> void:
+		_col.slot_index = 0
+		add_child_autofree(_col)
+		assert_eq(_status(), "Active", "slot 0 is always active, so _ready should show Active")
+
+	func test_activates_when_its_slot_activates() -> void:
+		add_child_autofree(_col)
+		_col.set_slot(2)
+		_col.set_active(false) # _ready showed Active for the default slot 0
+		LocalCoopManager.slot_activated.emit(2)
+		assert_eq(_status(), "Active", "column should turn Active when its slot activates")
+
+	func test_ignores_other_slots_activation() -> void:
+		add_child_autofree(_col)
+		_col.set_slot(2)
+		_col.set_active(false) # _ready showed Active for the default slot 0
+		LocalCoopManager.slot_activated.emit(3)
+		assert_eq(_status(), "Inactive", "another slot activating should not change this column")
+
+	func test_deactivates_when_its_slot_deactivates() -> void:
+		add_child_autofree(_col)
+		_col.set_slot(2)
+		_col.set_active(true)
+		LocalCoopManager.slot_deactivated.emit(2)
+		assert_eq(_status(), "Inactive", "column should turn Inactive when its slot deactivates")
+
+	func test_ignores_other_slots_deactivation() -> void:
+		add_child_autofree(_col)
+		_col.set_slot(2)
+		_col.set_active(true)
+		LocalCoopManager.slot_deactivated.emit(3)
+		assert_eq(_status(), "Active", "another slot deactivating should not change this column")
+
+
 class TestPlayerColumnDeviceList:
 	extends GutTest
 

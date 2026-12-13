@@ -45,6 +45,14 @@ class TestDeviceRowScene:
 		var label: Label = _row.get_node("%Label")
 		assert_eq(label.text, "Gamepad 2", "Gamepad row should read Gamepad N")
 
+	func test_device_id_set_before_entering_tree_is_shown() -> void:
+		var scene: PackedScene = load("res://scenes/ui/device_mapping/DeviceRow.tscn")
+		var row: DeviceRow = scene.instantiate()
+		row.set_device_id(3)
+		add_child_autofree(row)
+		var label: Label = row.get_node("%Label")
+		assert_eq(label.text, "Gamepad 3", "_ready should relabel a row whose id was set before the tree")
+
 	func test_does_not_free_itself_on_device_unbound() -> void:
 		await get_tree().process_frame
 		_row.set_device_id(0)
