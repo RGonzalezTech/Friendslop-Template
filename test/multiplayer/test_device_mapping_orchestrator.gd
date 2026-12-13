@@ -155,6 +155,29 @@ class TestCommit:
 				"second commit must not change the seat count")
 		assert_eq(count, 2, "primary + one guest")
 
+	func test_second_commit_in_same_session_is_ignored() -> void:
+		LocalCoopManager.bind_device(0, 1)
+		_orchestrator.commit_mapping()
+		assert_not_null(LobbyManager.get_player(_peer_id(), 1), "precondition: seat 1 added")
+
+		LocalCoopManager.bind_device(0, LocalCoopManager.PRIMARY_SLOT)
+		_orchestrator.commit_mapping()
+		await get_tree().process_frame
+
+		assert_not_null(LobbyManager.get_player(_peer_id(), 1),
+				"a second commit in the same session must not remove the seat")
+
+	func test_commit_does_not_request_primary_seat_when_missing() -> void:
+		# A client that has not replicated its primary seat yet.
+		_free_lobby_players()
+
+		_orchestrator.commit_mapping()
+		await get_tree().process_frame
+
+		assert_eq(_rejections.size(), 0, "no rejection from requesting the primary seat")
+		assert_null(LobbyManager.get_player(_peer_id(), LocalCoopManager.PRIMARY_SLOT),
+				"commit must never request the primary seat")
+
 	func test_commit_moving_guest_pad_in_full_lobby_keeps_new_seat() -> void:
 		_add_player(1)
 		LobbyManager.current_lobby.max_players = 2  # primary + seat 1 = full
@@ -266,6 +289,26 @@ class TestAttach:
 
 		assert_eq(_modal.mapping_confirmed.get_connections().size(), 1)
 		assert_eq(_modal.mapping_cancelled.get_connections().size(), 1)
+
+	func test_cancel_restores_bindings_from_attach_time() -> void:
+		LocalCoopManager.bind_device(0, 1)
+		_orchestrator.attach(_modal)
+
+		LocalCoopManager.bind_device(0, 2)
+		_modal.mapping_cancelled.emit()
+
+		assert_eq(LocalCoopManager.get_player_for_device(0), 1,
+				"cancel should restore the bindings from when the modal was attached")
+
+	func test_second_attach_keeps_first_snapshot() -> void:
+		_orchestrator.attach(_modal)
+		LocalCoopManager.bind_device(0, 1)
+
+		_orchestrator.attach(_modal)
+		_modal.mapping_cancelled.emit()
+
+		assert_eq(LocalCoopManager.get_player_for_device(0), LocalCoopManager.PRIMARY_SLOT,
+				"a repeated attach must not re-snapshot the later bindings")
 
 	func test_attach_does_not_route_rejections_to_modal() -> void:
 		_orchestrator.attach(_modal)
