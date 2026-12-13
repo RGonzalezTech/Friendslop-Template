@@ -185,6 +185,56 @@ class TestDismissal:
 		assert_true(_modal.is_queued_for_deletion())
 
 
+class TestFocus:
+	extends ModalTestBase
+
+	func before_each() -> void:
+		super.before_each()
+		_modal.show_modal()
+
+	func test_confirm_button_has_focus_after_show() -> void:
+		assert_true(_modal._submit_btn.has_focus(), "ui_accept should press Confirm")
+
+	func test_buttons_keep_left_right_focus_on_themselves() -> void:
+		for btn: Button in [_modal._submit_btn, _modal._cancel_btn]:
+			assert_eq(btn.get_node(btn.focus_neighbor_left), btn, "left stays on %s" % btn.name)
+			assert_eq(btn.get_node(btn.focus_neighbor_right), btn, "right stays on %s" % btn.name)
+
+
+class TestExitTreeCancel:
+	extends ModalTestBase
+
+	var _cancelled: int = 0
+	var _confirmed: int = 0
+
+	func before_each() -> void:
+		super.before_each()
+		_cancelled = 0
+		_confirmed = 0
+		_modal.mapping_cancelled.connect(func() -> void: _cancelled += 1)
+		_modal.mapping_confirmed.connect(func() -> void: _confirmed += 1)
+		_modal.show_modal()
+
+	func _free_modal() -> void:
+		remove_child(_modal)
+		_modal.free()
+
+	func test_free_while_shown_emits_cancelled_once() -> void:
+		_free_modal()
+		assert_eq(_cancelled, 1)
+
+	func test_hide_then_free_emits_cancelled_once() -> void:
+		_modal.hide()
+		_free_modal()
+		assert_eq(_cancelled, 1)
+
+	func test_confirmed_then_free_does_not_cancel() -> void:
+		_modal._submit_btn.pressed.emit()
+		_free_modal()
+		assert_eq(_confirmed, 1)
+		assert_eq(_cancelled, 0)
+
+
 class TestSubmitVisibility:
 	extends ModalTestBase
 

@@ -4,12 +4,12 @@ extends PopupPanel
 ##
 ## Owns the `PlayerColumn` grid and one `DeviceRow` per device. Moving a device
 ## means reparenting its row into the column of its new slot. Any close other
-## than Submit counts as a cancel. Rows are created and freed as gamepads are hot-plugged
+## than Confirm counts as a cancel. Rows are created and freed as gamepads are hot-plugged
 ## (`LocalCoopManager.device_bound`/`device_unbound`).
 
-## Emitted when Submit is pressed, just before the modal hides.
+## Emitted when Confirm is pressed, just before the modal hides.
 signal mapping_confirmed
-## Emitted once when the modal closes without Submit (Cancel, Esc, B, outside click).
+## Emitted once when the modal closes without Confirm (Cancel, Esc, B, outside click).
 signal mapping_cancelled
 
 const COLUMN_SCENE := preload("res://scenes/ui/device_mapping/PlayerColumn.tscn")
@@ -18,9 +18,9 @@ const ROW_SCENE := preload("res://scenes/ui/device_mapping/DeviceRow.tscn")
 @export var max_seats: int = 4
 
 var _columns: Array[PlayerColumn] = []
-var _device_rows: Dictionary  # int -> DeviceRow
+var _device_rows: Dictionary[int, DeviceRow] = {}
 var _action_router: ActionRouter
-var _confirmed: bool = false
+var _close_emitted: bool = false
 
 @onready var _columns_container: HBoxContainer = %ColumnsContainer
 @onready var _submit_btn: Button = %SubmitBtn
@@ -37,6 +37,10 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	# Freed without a hide (e.g. scene change): still report the cancel exactly once.
+	if not _close_emitted:
+		_close_emitted = true
+		mapping_cancelled.emit()
 	if LocalCoopManager.device_bound.is_connected(_on_device_bound):
 		LocalCoopManager.device_bound.disconnect(_on_device_bound)
 	if LocalCoopManager.device_unbound.is_connected(_on_device_unbound):
@@ -50,6 +54,9 @@ func _ready() -> void:
 	_action_router.action_detected.connect(_on_input)
 	add_child(_action_router)
 
+	for btn: Button in [_submit_btn, _cancel_btn]:
+		btn.focus_neighbor_left = btn.get_path()
+		btn.focus_neighbor_right = btn.get_path()
 	_submit_btn.pressed.connect(_on_submit_pressed)
 	_cancel_btn.pressed.connect(_on_cancel_pressed)
 	popup_hide.connect(_on_popup_hide)
@@ -61,13 +68,15 @@ func show_modal(max_seats_override: int = -1) -> void:
 	if max_seats_override >= 0:
 		max_seats = max_seats_override
 
-	_confirmed = false
+	_close_emitted = false
 	_build_columns()
 	_build_device_rows()
 	popup_centered()
+	# A / Enter presses Confirm; left/right stay reserved for moving pads.
+	_submit_btn.grab_focus()
 
 
-## Hides the modal. Closing without Submit emits `mapping_cancelled`.
+## Hides the modal. Closing without Confirm emits `mapping_cancelled`.
 func close() -> void:
 	hide()
 
@@ -163,7 +172,7 @@ func _on_input(action_name: String, event: InputEvent) -> void:
 
 
 func _on_submit_pressed() -> void:
-	_confirmed = true
+	_close_emitted = true
 	mapping_confirmed.emit()
 	hide()
 
@@ -173,6 +182,7 @@ func _on_cancel_pressed() -> void:
 
 
 func _on_popup_hide() -> void:
-	if not _confirmed:
+	if not _close_emitted:
+		_close_emitted = true
 		mapping_cancelled.emit()
 	queue_free()
