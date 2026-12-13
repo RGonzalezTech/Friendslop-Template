@@ -65,6 +65,8 @@ sequenceDiagram
 
 - `bind_device(device_id, slot)` — Assign a gamepad to a slot. Auto-unbinds from any previous slot. No-op for MKB.
 - `unbind_device(device_id)` — Release a gamepad. No-op for MKB or unknown devices.
+- `get_bindings() → Dictionary` — Copy of the device_id → slot mapping. Mutating it doesn't affect the manager.
+- `restore_bindings(snapshot)` — Re-binds a `get_bindings()` snapshot (used to cancel the device-mapping modal). Disconnected gamepads in the snapshot are skipped; devices not in the snapshot go to slot 0.
 
 **Queries**
 

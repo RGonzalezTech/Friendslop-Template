@@ -1,5 +1,11 @@
 class_name PlayerColumn
 extends Control
+## Card for one local-co-op slot: a title, an active/inactive status, and a `%DeviceList`
+## holding the `DeviceRow`s currently bound to that slot.
+##
+## Invariants: `slot_index` is the slot this column represents. Active state follows
+## `LocalCoopManager.slot_activated`/`slot_deactivated` on its own. Rows are placed
+## by the container, so moving a device means calling `add_device_row` on another column.
 
 @export var slot_index: int = 0
 
@@ -11,11 +17,13 @@ var _active: bool = false
 @onready var _device_list: VBoxContainer = %DeviceList
 
 
+## Sets `slot_index` and the "Player N" title (1-based).
 func set_slot(index: int) -> void:
 	slot_index = index
 	_label.text = "Player %d" % (index + 1)
 
 
+## Updates the background and status label for active/inactive.
 func set_active(active: bool) -> void:
 	_active = active
 	_bg.color = Color.WHITE if active else Color(0.3, 0.3, 0.3)

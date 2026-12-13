@@ -4,45 +4,46 @@ UI layer for assigning gamepads to local co-op seats. Host opens this modal from
 
 ## Components
 
-| Component | Class | Role |
+| Piece | Job | Knows about |
 |---|---|---|
-| `device_mapping_modal.gd` | `DeviceMappingModal` | `PopupPanel` that orchestrates the UI: builds the `PlayerColumn` grid, owns one `DeviceRow` per device (moved by reparenting into the slot's column, created/freed on `device_bound`/`device_unbound`), and routes gamepad D-pad input to move devices between columns. Submit is visible on every peer; any close other than Submit emits `mapping_cancelled`. |
-| `device_row.gd` | `DeviceRow` | Per-device chip showing icon + label (e.g. "Gamepad 0", "Keyboard"). Lerps its position to the target column when the device is rebound. Listens to `LocalCoopManager.device_bound`/`device_unbound`. |
-| `player_column.gd` | `PlayerColumn` | Column card showing slot label ("Player 1"–"Player 4") and active/inactive status. Provides position lookup for `DeviceRow` lerp targets. |
-| `scripts/multiplayer/lobby/device_mapping_orchestrator.gd` | `DeviceMappingOrchestrator` | `Node` logic class: takes a snapshot before the modal opens, reverts on cancel, commits on confirm (maps `LocalCoopManager` bindings → `LobbyManager.add_local_player`/`remove_local_player` calls). Stays connected to `reject_add_player` while in the tree, reverts a rejected seat's devices, and emits `seat_rejected`. |
+| `DeviceMappingModal` (`device_mapping_modal.gd`) | `PopupPanel` that builds the `PlayerColumn` grid, owns one `DeviceRow` per device, moves a row by reparenting it into its slot's column, and turns gamepad D-pad input into `bind_device` calls. Emits `mapping_confirmed` on Submit and `mapping_cancelled` on any other close. `show_toast` displays messages. | `LocalCoopManager` (`device_bound`/`device_unbound`, `bind_device`), `ActionRouter` |
+| `PlayerColumn` (`player_column.gd`) | Card for one slot: "Player N" title, active/inactive status, and a `%DeviceList` container. `add_device_row` places a row in it. | `LocalCoopManager` (`slot_activated`/`slot_deactivated`) |
+| `DeviceRow` (`device_row.gd`) | Dumb chip for one device ("Keyboard" / "Gamepad N"). No logic, no placement. | `LocalCoopManager.MKB` (for the label only) |
+| `DeviceMappingOrchestrator` ([`scripts/multiplayer/lobby/`](../../../scripts/multiplayer/lobby/README.md)) | `Node` that `attach`es to the modal: snapshots bindings, reverts on cancel, commits seats on confirm, and re-emits seat rejections as `seat_rejected`. | `LocalCoopManager`, `LobbyManager` |
 
-## Architecture
+## Flow
 
 ```mermaid
 sequenceDiagram
-    participant Host as Host (Lobby)
     participant Modal as DeviceMappingModal
     participant Orch as DeviceMappingOrchestrator
     participant LCM as LocalCoopManager
     participant LM as LobbyManager
 
-    Host->>Orch: take_snapshot()
-    Orch->>LCM: copy current bindings
-    Host->>Modal: show_modal()
-    Modal->>Modal: _build_columns() — 4 PlayerColumns
-    Modal->>Modal: _build_device_rows() — MKB + gamepads
-    Modal->>Modal: _setup_input() — ActionRouter(ALL)
+    Note over Modal,Orch: Open
+    Orch->>Orch: attach(modal) / take_snapshot()
+    Orch->>LCM: get_bindings()
+    Modal->>Modal: show_modal()
 
-    loop User presses D-pad left/right
+    Note over Modal,LCM: Move a device
+    loop D-pad left/right
         Modal->>LCM: bind_device(device_id, new_slot)
-        LCM-->>Modal: device_bound signal
-        Modal->>Modal: DeviceRow lerps to target column
+        LCM-->>Modal: device_bound(device_id, slot)
+        Modal->>Modal: reparent DeviceRow via PlayerColumn.add_device_row
     end
 
     alt Submit
-        Host->>Orch: commit_mapping()
-        Orch->>LM: add_local_player(id) / remove_local_player(id)
-    else Cancel
-        Host->>Orch: revert_to_snapshot()
-        Orch->>LCM: restore original bindings
+        Modal-->>Orch: mapping_confirmed
+        Orch->>LM: add_local_player / remove_local_player
+    else Cancel, Esc, B, outside click
+        Modal-->>Orch: mapping_cancelled
+        Orch->>LCM: restore_bindings(snapshot)
     end
 
-    Modal->>Modal: close() → queue_free
+    Note over Orch,LM: Reject (async, may arrive after the modal closed)
+    LM-->>Orch: reject_add_player(local_player_id, reason)
+    Orch->>LCM: bind_device(device_id, PRIMARY_SLOT)
+    Orch-->>Modal: seat_rejected, then show_toast(reason) if still open
 ```
 
 ## Invariants

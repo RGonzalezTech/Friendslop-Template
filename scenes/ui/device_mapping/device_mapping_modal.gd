@@ -4,7 +4,8 @@ extends PopupPanel
 ##
 ## Owns the `PlayerColumn` grid and one `DeviceRow` per device. Moving a device
 ## means reparenting its row into the column of its new slot. Any close other
-## than Submit counts as a cancel.
+## than Submit counts as a cancel. Rows are created and freed as gamepads are hot-plugged
+## (`LocalCoopManager.device_bound`/`device_unbound`).
 
 ## Emitted when Submit is pressed, just before the modal hides.
 signal mapping_confirmed
@@ -66,10 +67,12 @@ func show_modal(max_seats_override: int = -1) -> void:
 	popup_centered()
 
 
+## Hides the modal. Closing without Submit emits `mapping_cancelled`.
 func close() -> void:
 	hide()
 
 
+## Shows `message` in the toast panel for two seconds. Used for rejected-seat reasons.
 func show_toast(message: String) -> void:
 	_toast_label.text = message
 	_toast_panel.visible = true
