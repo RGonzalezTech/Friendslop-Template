@@ -38,6 +38,8 @@ sequenceDiagram
 ## Why do this?
 
 - **Multiplayer Ready**: Easily assign `device_id` to different players. The template handles the `InputMap` cloning for you.
+- **`ActionRouter.ALL` hears every device.** It matches against the base action's events and ignores the device stored on them, so stock `ui_*` actions (whose joypad events are stored as device 0) fire for every gamepad.
+- **`PriorityActionRouter` beats GUI focus.** A plain `ActionRouter` listens in `_unhandled_input`, so a focused `Control` eats `ui_left`/`ui_right` for focus navigation first. `PriorityActionRouter` routes in `_input` instead; use it in menus where monitored actions must win over focus (e.g. `DeviceMappingModal`).
 - **Input Neutrality**: Swap between Human, AI, or any other inputs by swapping the `ActionRouter` node.
 - **Testing**: Mock inputs easily by calling `action_detected.emit()` from your test scripts.
 - **Hybrid Look Logic**: `GameActionRouter2D` automatically switches between Mouse and Gamepad look logic depending on the last used device.

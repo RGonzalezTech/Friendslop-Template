@@ -154,3 +154,33 @@ func test_all_mode():
     # Cleanup
     InputMap.erase_action(action_name)
     InputMap.erase_action(other_action)
+
+func test_all_mode_hears_every_gamepad_even_when_action_event_is_bound_to_device_0():
+    # Stock ui_* joypad events are stored with device 0. ALL must still hear pad 3.
+    var action_name = "test_all_any_pad"
+    InputMap.add_action(action_name)
+    var bound := InputEventJoypadButton.new()
+    bound.device = 0
+    bound.button_index = JOY_BUTTON_DPAD_RIGHT
+    InputMap.action_add_event(action_name, bound)
+
+    device.device_id = ActionRouter.ALL
+    device.actions_to_monitor = [action_name]
+    add_child_autofree(device)
+    watch_signals(device)
+
+    var from_pad_3 := InputEventJoypadButton.new()
+    from_pad_3.device = 3
+    from_pad_3.button_index = JOY_BUTTON_DPAD_RIGHT
+    from_pad_3.pressed = true
+    device._unhandled_input(from_pad_3)
+    assert_signal_emitted_with_parameters(device.action_detected, [action_name, from_pad_3])
+
+    var other_button := InputEventJoypadButton.new()
+    other_button.device = 3
+    other_button.button_index = JOY_BUTTON_DPAD_LEFT
+    other_button.pressed = true
+    device._unhandled_input(other_button)
+    assert_signal_emit_count(device.action_detected, 1, "A different button must not match")
+
+    InputMap.erase_action(action_name)
