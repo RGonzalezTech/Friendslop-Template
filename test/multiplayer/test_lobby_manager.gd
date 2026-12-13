@@ -786,3 +786,18 @@ class TestAddLocalPlayer:
 			"Client should not remove player locally; dispatches RPC to server instead")
 		await wait_process_frames(4)
 		assert_null(_server_lobby_manager.get_player(client_id, 1), "Server should remove the guest from the RPC")
+
+	func test_request_remove_player_ignored_on_client():
+		var client_id := await _setup_server_and_connected_client()
+		_server_lobby_manager._add_player(client_id, 1)
+		await wait_process_frames(4)
+		var client_guest := _client_lobby_manager.get_player(client_id, 1)
+		assert_not_null(client_guest, "Precondition: guest replicated to the client")
+
+		# Direct call: sender id 0 maps to the client's own id.
+		_client_lobby_manager._request_remove_player(1)
+		await wait_process_frames(2)
+
+		assert_true(is_instance_valid(client_guest), "Client must not free seats itself")
+		if is_instance_valid(client_guest):
+			assert_false(client_guest.is_queued_for_deletion(), "Client must not queue seats for deletion")
