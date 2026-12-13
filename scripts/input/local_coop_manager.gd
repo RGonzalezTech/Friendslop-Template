@@ -5,7 +5,7 @@ extends Node
 ##
 ## Owns the device→seat mapping. The network only needs "this peer has
 ## N players," not "gamepad 2 is seat 1" — this manager owns that mapping.
-## Network handshake is triggered explicitly by the UI via [method LobbyManager.add_local_player].[br][br]
+## Network handshake is triggered by `DeviceMappingOrchestrator` via `LobbyManager.add_local_player`.[br][br]
 ##
 ## [b]Example:[/b]
 ## [codeblock]
@@ -28,9 +28,9 @@ const NO_SLOT: int = -1
 ## Emitted when a device is bound to a slot.
 signal device_bound(device_id: int, slot: int)
 
-## Emitted when a device is removed from its slot — explicit [method unbind_device]
-## or physical disconnection. NOT emitted during [method bind_device] rebinding;
-## consumers use [signal device_bound] for repositioning on slot changes.
+## Emitted when a device is removed from its slot — explicit `unbind_device`
+## or physical disconnection. NOT emitted during `bind_device` rebinding;
+## consumers use `device_bound` for repositioning on slot changes.
 signal device_unbound(device_id: int, slot: int)
 
 ## Emitted when a slot transitions from empty to having at least one device.

@@ -6,7 +6,7 @@ This folder contains the nodes for tracking connected players and their name/sta
 
 -   [`LobbyManager`](./lobby_manager.gd): This autoload orchestrates the lobby & lobby player lifecycles, handling player joins/leaves, status updates, and it leverages [SceneManager](../../core/README.md) for scene transitions.
     - The [Lobby](./lobby.gd) node is a data container that represents the current lobby status and the active map.
--   [`DeviceMappingOrchestrator`](./device_mapping_orchestrator.gd): `Node` that bridges the device-mapping modal to the lobby. `take_snapshot()`/`revert_to_snapshot()` bracket the modal session; `commit_mapping()` calls `LobbyManager.add_local_player`/`remove_local_player`. It stays connected to `LobbyManager.reject_add_player` while in the tree, moves a rejected seat's devices back to the primary slot, and emits `seat_rejected`. See the [modal README](../../../scenes/ui/device_mapping/README.md).
+-   [`DeviceMappingOrchestrator`](./device_mapping_orchestrator.gd): `Node` that bridges the device-mapping modal to the lobby. `take_snapshot()`/`revert_to_snapshot()` bracket the modal session; `commit_mapping()` removes empty guest seats first, then adds new ones (so a moved seat frees capacity), via `LobbyManager.add_local_player`/`remove_local_player`. It stays connected to `LobbyManager.reject_add_player` while in the tree, moves a rejected seat's devices back to the primary slot, and emits `seat_rejected` (the owning lobby UI listens to it to notify the player; the modal itself is usually gone by then). A `"seat already exists"` rejection is ignored, since the server already has that seat. See the [modal README](../../../scenes/ui/device_mapping/README.md).
 -   [LobbyPlayer](./lobby_player.gd): Represents a single player (a "node" under a network peer).
     - **Identity**: Each player is uniquely identified by the combination of `peer_id` and `local_player_id`.
     - **Naming**: Primary players (`local_player_id == 0`) have a configurable name. Guest players (`local_player_id > 0`) automatically derive their name from their parent (Primary) player.
@@ -89,7 +89,7 @@ While a `peer_id` represents a network connection, a `local_player_id` represent
 
 Rejections come back as `_reject_add_player` → the `reject_add_player(local_player_id, reason)` signal. Reasons: `"seat already exists"`, `"lobby full"`, `"no host player for peer"`.
 
-**Capacity check**: `LobbyManager.has_room()` compares `_lobby_players_container.get_child_count()` against `current_lobby.max_players`. It reads the container directly rather than tracking a separate counter, so it can never drift.
+**Capacity check**: `LobbyManager.has_room()` counts `_lobby_players_container` children that are not `is_queued_for_deletion()` and compares that against `current_lobby.max_players`. It reads the container directly (a seat released this frame no longer counts) rather than tracking a separate counter, so it can never drift.
 
 ```mermaid
 sequenceDiagram
@@ -98,8 +98,9 @@ sequenceDiagram
     participant LP as LobbyPlayer
 
     Note over Orch, LM: Adding a guest seat
-    Orch->>LM: _request_add_player(local_id)
+    Orch->>LM: add_local_player(local_id)
     activate LM
+    Note right of LM: server: _try_add_local_player<br/>client: _request_add_player RPC
     alt seat already exists
         LM-->>Orch: _reject_add_player(local_id, "seat already exists")
     else lobby full
@@ -116,8 +117,9 @@ sequenceDiagram
     deactivate LM
 
     Note over Orch, LM: Removing a guest seat
-    Orch->>LM: _request_remove_player(local_id)
+    Orch->>LM: remove_local_player(local_id)
     activate LM
+    Note right of LM: server: _try_remove_local_player<br/>client: _request_remove_player RPC
     alt local_id == 0 (host)
         Note right of LM: Refused — host removed<br/>on peer disconnect
     else player found
