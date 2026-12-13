@@ -9,7 +9,7 @@ To keep things running smoothly, please follow these guidelines when submitting 
 If you've found a bug or have a feature suggestion, please check the [existing issues](https://github.com/RGonzalezTech/Friendslop-Template/issues) first to see if it's already being discussed.
 
 When reporting a bug, please include:
-- **Godot version** (e.g., 4.4 stable).
+- **Godot version** (e.g., 4.8 stable).
 - **Steps to reproduce** the issue.
 - **Expected vs. actual behavior**.
 - If possible, a **minimal reproduction project** or scene.

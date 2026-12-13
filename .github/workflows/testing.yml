@@ -17,7 +17,7 @@ jobs:
     - uses: croconut/godot-tester@v5.2
       with:
         # required
-        version: "4.4"
+        version: "4.8"
         # how long to spend importing assets before tests are run
         import-time: "45"
         # how long tests can run in seconds
@@ -26,9 +26,9 @@ jobs:
         test-dir: "res://test"
         config-file: "res://gutconfig.json" 
         # designate a custom url to download the godot binary from (e.g. https://download_url.com/godot/example_download.zip)
-        custom-godot-dl-url: "https://downloads.godotengine.org/?version=4.4&flavor=stable&slug=linux.x86_64.zip&platform=linux.64"
+        custom-godot-dl-url: "https://downloads.godotengine.org/?version=4.8&flavor=stable&slug=linux.x86_64.zip&platform=linux.64"
         # designate a custom path to execute the godot binary (e.g. relative_filename.exe)
-        custom-godot-binary-path: "Godot_v4.4-stable_linux.x86_64"
+        custom-godot-binary-path: "Godot_v4.8-stable_linux.x86_64"
         # relative path to the xml file to read / write GUT's results from, recommended
         # for direct-scene users to check this file if you have issues
         result-output-file: "test_results.xml"
