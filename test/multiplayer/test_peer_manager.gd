@@ -1,22 +1,41 @@
 extends GutTest
 
+## Port for tests that need a live server peer.
+const TEST_SERVER_PORT: int = 8910
+
+var _branch: Node
 var _peer_manager: PeerManagerCode
 var _provider_double: BaseNetworkProvider
 
 func before_each():
+	# Give the PeerManager under test its own SceneMultiplayer. On the root one,
+	# the PeerManager/LobbyManager autoloads would react to every signal we emit.
+	_branch = Node.new()
+	add_child(_branch)
+	get_tree().set_multiplayer(SceneMultiplayer.new(), _branch.get_path())
+
 	_peer_manager = PeerManagerCode.new()
-	add_child(_peer_manager)
-	
+	_branch.add_child(_peer_manager)
+
 	# Create a double of the provider
 	_provider_double = double(BaseNetworkProvider).new()
 	# BaseNetworkProvider is RefCounted, so no add_child needed
-	
+
 	# Spy on the provider
 	watch_signals(_provider_double)
+
 func after_each():
 	_peer_manager.shutdown()
-	_peer_manager.free()
+	get_tree().set_multiplayer(null, _branch.get_path())
+	_branch.free()
 	_provider_double = null
+
+## A client peer that is still connecting. SceneMultiplayer rejects peers that
+## are fully disconnected, and nothing listens on this port.
+func _connecting_client_peer() -> ENetMultiplayerPeer:
+	var peer := ENetMultiplayerPeer.new()
+	peer.create_client("127.0.0.1", TEST_SERVER_PORT + 1)
+	return peer
 
 func test_host_game_emits_attempt():
 	_peer_manager.set_provider(_provider_double)
@@ -33,7 +52,7 @@ func test_connection_created_sets_peer():
 	
 	# We need to pass a mock peer
 	var mock_peer = ENetMultiplayerPeer.new()
-	mock_peer.create_server(8910) # Initialize peer to ensure it's valid for assignment
+	mock_peer.create_server(TEST_SERVER_PORT) # Initialize peer to ensure it's valid for assignment
 	
 	# Simulate the signal emission from the provider
 	_provider_double.connection_created.emit(mock_peer)
@@ -45,7 +64,7 @@ func test_shutdown_cleans_up():
 	_peer_manager.set_provider(_provider_double)
 	
 	# Set some state to clear
-	_peer_manager.multiplayer.multiplayer_peer = ENetMultiplayerPeer.new()
+	_peer_manager.multiplayer.multiplayer_peer = _connecting_client_peer()
 	
 	_peer_manager.shutdown()
 	
@@ -90,6 +109,7 @@ func test_host_no_provider_emits_shutdown():
 	
 	_peer_manager.host_game()
 	
+	assert_push_error("No valid provider")
 	assert_signal_emitted_with_parameters(_peer_manager.connection_shutdown, ["No provider set."])
 
 func test_provider_failure_emits_shutdown():
@@ -122,7 +142,7 @@ func test_client_ignores_provider_connection():
 	_peer_manager.set_provider(_provider_double)
 	watch_signals(_peer_manager)
 
-	var mock_peer = ENetMultiplayerPeer.new()
+	var mock_peer := _connecting_client_peer()
 	_provider_double.connection_created.emit(mock_peer)
 	
 	# Since is_server() is false (no server peer created), it should NOT emit connection_established

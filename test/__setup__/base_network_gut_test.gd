@@ -49,6 +49,12 @@ func setup_client() -> void:
 	client_peer.create_client("127.0.0.1", NETWORK_TEST_PORT)
 	_client_node.multiplayer.multiplayer_peer = client_peer
 
+## Waits until the client set up by `setup_client()` has connected to the server.
+## RPCs sent before this fail with `ERR_CONNECTION_ERROR`. Returns false on timeout.
+func wait_for_client_connected(max_time: float = 2.0) -> bool:
+	return await wait_for_signal(_client_node.multiplayer.connected_to_server, max_time,
+		"Waiting for test client to connect")
+
 ## If the [member _server_node] is set and has a multiplayer peer, close it.
 func teardown_server() -> void:
 	if _server_node and _server_node.multiplayer.multiplayer_peer:
