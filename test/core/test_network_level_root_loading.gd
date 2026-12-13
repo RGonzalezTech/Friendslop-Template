@@ -65,6 +65,16 @@ class TestLevelLoadGate:
 
 		return root
 
+	## Marks the engine errors from an RPC sent to a missing "Level/Spawner" as
+	## expected. One missed RPC logs several (node not found, null node, bad packet).
+	func _handle_missed_broadcast_errors() -> void:
+		var handled := 0
+		for err in get_errors():
+			if err.is_engine_error() and not err.handled:
+				err.handled = true
+				handled += 1
+		assert_gt(handled, 0, "The missed broadcast should have logged engine errors")
+
 	func test_level_without_spawners_marks_loaded_in_ready() -> void:
 		var level := make_level(client_sm, false)
 		_client_node.add_child(level)
@@ -84,6 +94,9 @@ class TestLevelLoadGate:
 		var server_spawner: HandshakeSpawner = server_level.get_node("Spawner")
 		server_spawner.spawn("mock_unit", {})
 		await wait_process_frames(2)
+		# The live broadcast hits a client that has no level yet, so the engine
+		# reports the missing node. That's the late-join case the replay fixes.
+		_handle_missed_broadcast_errors()
 
 		var client_level := make_level(client_sm, true)
 		var client_container: Node = client_level.get_node("Entities")
