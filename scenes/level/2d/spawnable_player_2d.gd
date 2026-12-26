@@ -9,6 +9,7 @@ func spawn(params: Dictionary) -> Player2D:
 	var player = player_scene.instantiate()
 	player.position = params["position"]
 	player.peer_id = params["peer_id"]
+	player.local_player_id = params.get("local_player_id", LocalCoopManager.PRIMARY_SLOT)
 	return player
 
 func _validate_params(params: Dictionary) -> void:

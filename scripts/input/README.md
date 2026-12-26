@@ -10,7 +10,15 @@ Instead of checking `Input.is_action_pressed("jump")` inside your Player impleme
 - **Device Isolation**: The router can automatically clone and prefix actions (e.g., `move_left_device_0`) to allow multiple controllers to work without conflict.
 - **The Actor**: Your Player script queries the Router or connects to its signals to react to gameplay intents.
 
-### Signal Flow
+### Routing by local seat
+
+`Player2D` sets its local router's `seat_id` to the `local_player_id` from the spawn parameters. A missing ID means seat 0. Remote players do not process local input.
+
+- `ActionRouter` reads `LocalCoopManager.get_devices_for_player(seat_id)` on setup and again when a device joins or leaves the seat. Moving a held control in the mapping window transfers its strength immediately. An empty seat emits no actions and polls zero.
+- For each action, the strongest assigned device wins. Opposite directions cancel across devices. Keyboard and mouse stay with seat 0.
+- Leave `seat_id` at `LocalCoopManager.NO_SLOT` to use `device_id` directly. The mapping window uses this mode with `ActionRouter.ALL` so every pad can change seats.
+
+### Signal Flow (single device)
 
 ```mermaid
 sequenceDiagram
@@ -37,12 +45,12 @@ sequenceDiagram
 
 ## Why do this?
 
-- **Multiplayer Ready**: Easily assign `device_id` to different players. The template handles the `InputMap` cloning for you.
+- **Multiplayer Ready**: Each local player follows their assigned devices without restarting.
 - **`ActionRouter.ALL` hears every device.** It matches against the base action's events and ignores the device stored on them, so stock `ui_*` actions (whose joypad events are stored as device 0) fire for every gamepad.
 - **`PriorityActionRouter` beats GUI focus.** A plain `ActionRouter` listens in `_unhandled_input`, so a focused `Control` eats `ui_left`/`ui_right` for focus navigation first. `PriorityActionRouter` routes in `_input` instead; use it in menus where monitored actions must win over focus (e.g. `DeviceMappingModal`).
 - **Input Neutrality**: Swap between Human, AI, or any other inputs by swapping the `ActionRouter` node.
 - **Testing**: Mock inputs easily by calling `action_detected.emit()` from your test scripts.
-- **Hybrid Look Logic**: `GameActionRouter2D` automatically switches between Mouse and Gamepad look logic depending on the last used device.
+- **Hybrid Look Logic**: Each `GameActionRouter2D` tracks its own mouse or action aim. Only a router that accepts mouse input reads the viewport cursor.
 
 ## Files
 
