@@ -3,8 +3,14 @@ class_name GameActionRouter2D
 
 enum LookSource {MOUSE, ACTION}
 
+const LOOK_ACTIONS: Array[String] = ["look_left", "look_right", "look_up", "look_down"]
+
 ## The current source of look/peek input.
-var current_look_source: LookSource = LookSource.MOUSE
+var current_look_source: LookSource = LookSource.MOUSE:
+	get:
+		if not _accepts_device(MKB):
+			return LookSource.ACTION
+		return current_look_source
 
 func _init() -> void:
 	actions_to_monitor = [
@@ -12,23 +18,30 @@ func _init() -> void:
 		"move_right",
 		"move_up",
 		"move_down",
-		"look_left",
-		"look_right",
-		"look_up",
-		"look_down",
 	]
+	actions_to_monitor.append_array(LOOK_ACTIONS)
+
+# A stick already tilted when it changes seats may not send another motion event.
+func _on_binding_changed(device: int, slot: int) -> void:
+	super(device, slot)
+	if slot == seat_id and device in _devices:
+		for action in LOOK_ACTIONS:
+			if Input.is_action_pressed(device_action_name(action, device)):
+				current_look_source = LookSource.ACTION
+				break
 
 func _input(event: InputEvent) -> void:
-	if device_id != ALL:
+	var device := MKB if is_mkb(event) else event.device
+	if not _accepts_device(device):
 		return
-		
+
 	_check_look_source(event)
 
 # Determines if we are getting look input from the mouse or key/joypad inputs.
 func _check_look_source(event: InputEvent) -> void:
 	if is_joypad(event) or (event is InputEventKey and not event.is_echo()):
 		# Check if this event corresponds to a look action
-		for action in ["look_left", "look_right", "look_up", "look_down"]:
+		for action in LOOK_ACTIONS:
 			if event.is_action(action):
 				current_look_source = LookSource.ACTION
 				break

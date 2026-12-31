@@ -9,6 +9,9 @@ extends CharacterBody2D
 	set(value):
 		peer_id = value
 
+## Local seat on the owning peer.
+@export var local_player_id: int = LocalCoopManager.PRIMARY_SLOT
+
 ## The current look direction of the player, synchronized across peers.
 @export var look_direction: Vector2 = Vector2.RIGHT
 
@@ -23,11 +26,13 @@ var input: Vector2 = Vector2.ZERO
 func get_spawn_params() -> Dictionary:
 	return {
 		"peer_id": peer_id,
+		"local_player_id": local_player_id,
 		"position": global_position,
 	}
 
 # Add our local camera and input controls 
 func _add_local_control() -> void:
+	action_router.seat_id = local_player_id
 	var local_camera = $Player2DCamera
 	assert(local_camera is Player2DCamera, "Player2D must have a Player2DCamera")
 	local_camera.action_router = action_router
@@ -39,6 +44,8 @@ func _ready() -> void:
 	assert(player_sync is HandshakeSynchronizer, "Player2D must have a HandshakeSynchronizer")
 	if peer_id == multiplayer.get_unique_id():
 		_add_local_control()
+	else:
+		action_router.process_mode = Node.PROCESS_MODE_DISABLED
 
 func _physics_process(_delta: float) -> void:
 	var peer = multiplayer.multiplayer_peer
