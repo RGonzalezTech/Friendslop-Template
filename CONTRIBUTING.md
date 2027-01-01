@@ -22,7 +22,7 @@ If you have questions about how to use the template or need clarification on the
 
 * **Keep it clean:** Write clear, concise commit messages.
 * **One feature per PR:** Keep your pull requests focused on a single issue or feature. It makes reviewing much easier.
-* **Design first for the core:** A change to the core's design needs Raul's approval before you write code. Describe the problem and your approach in the GitHub issue, with a sequence diagram. Other work (demos, menus, bug fixes that keep the design) can be reviewed in the pull request.
+* **Design first for the core:** A change to the core's design in this repository needs Raul's approval before you write code. Describe the problem and your approach in the GitHub issue, with a sequence diagram. Other work (demos, menus, bug fixes that keep the design) can be reviewed in the pull request.
 
 ## 🛠️ Development Workflow
 
@@ -69,9 +69,9 @@ Some [proposed rules](AGENTS.md#proposed-rules-not-confirmed) are still unconfir
 
 ## 🎨 Code Style / Architecture
 
-* **Core and games:** `scripts/` is the core. It uses good design patterns to cover what multiplayer games share: split screen, online lobbies, syncing, spawning. A game plugs in its own versions (extend a base class, supply a strategy) instead of editing it. If your game really needs a core change, make it, but treat that as the exception and keep the result modular.
+* **Core and games:** `scripts/` is the core. It uses good design patterns to cover what multiplayer games share: split screen, online lobbies, syncing, spawning. A game plugs in its own versions (extend a base class, supply a strategy) instead of editing it. If your game really needs a core change in your own copy of the template, make it, but treat that as the exception and keep the result modular.
 * **Anti-cheat is per game:** Things like limits on movement input belong to your game, not the core.
-* **Strict core, your style:** Code style is strict for the core; each game picks its own. Style checks are automated and repeatable, using existing tools rather than a custom linter ([#67](https://github.com/RGonzalezTech/Friendslop-Template/issues/67)).
+* **Strict core, your style:** Code style is strict for the core; each game picks its own. The rule: style checks are automated and repeatable, using existing tools rather than a custom linter. Set up in [#67](https://github.com/RGonzalezTech/Friendslop-Template/issues/67).
 * **Extensibility:** Write code that is genre-agnostic. Avoid hardcoding logic only meant for 2D or 3D; instead, write components that can be extended.
 * **SOLID Principles:** If a script does more than one thing, it's probably doing too much. Use focused, modular components.
 * **Strategies over flags:** New behavior is a new strategy (`BaseNetworkProvider`, `BasePlayerSpawnManager`), not an `if` in the base class.

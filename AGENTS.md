@@ -5,10 +5,10 @@ How AI coding agents (Claude Code, Codex, Hermes, etc.) work in this repo. Human
 ## Core and Games
 
 - **`scripts/` is the core** (all of it, not just `scripts/core/`). It uses good design patterns to cover what multiplayer games share: split screen, online lobbies, syncing, spawning
-- **Games plug in, they don't edit.** Extend a base class or supply a strategy. People who clone the template may change core code when their game really needs it. That is the exception, and the result stays modular
+- **Games plug in, they don't edit.** Extend a base class or supply a strategy. People who clone the template may change core code in their own copy when their game really needs it. That is the exception, and the result stays modular
 - **Anti-cheat belongs to each game**, not the core (e.g. limits on movement input)
-- **Core design changes need Raul's approval before you write code.** Put the problem, the approach and a sequence diagram in the GitHub issue. Other work (demos, menus, bug fixes that keep the design) can be reviewed in the PR
-- **Code style is strict for the core**; each game picks its own. Style checks are automated, repeatable and use existing tools. No custom linter ([#67](https://github.com/RGonzalezTech/Friendslop-Template/issues/67))
+- **Core design changes to this repository need Raul's approval before you write code.** Put the problem, the approach and a sequence diagram in the GitHub issue. Other work (demos, menus, bug fixes that keep the design) can be reviewed in the PR
+- **Code style is strict for the core**; each game picks its own. The rule: style checks are automated, repeatable and use existing tools, with no custom linter. Set up in [#67](https://github.com/RGonzalezTech/Friendslop-Template/issues/67)
 
 ## Documentation Conventions
 
