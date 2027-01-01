@@ -41,7 +41,7 @@ How AI coding agents (Claude Code, Codex, Hermes, etc.) work in this repo. Human
 - Don't verify autoload or `class_name` code with `godot -s script.gd` — that skips autoloads and the class registry. Use a throwaway GUT test
 - Group related tests into inner classes (`class TestXxx: extends GutTest`), each with its own `before_each` that builds + autofrees the object under test. Network tests extend `BaseNetworkGutTest` (`test/__setup__/`)
 - UI scenes get a load + instantiate smoke test under `test/ui/`, then the user does UX validation
-- `test/core/test_core_code_style.gd` loads every script in `scripts/` and fails on any warning listed in `project.godot` (see [GDScript](#gdscript))
+- `test/core/test_core_code_style.gd` loads every script in `scripts/` and fails on any enforced warning (see [GDScript](#gdscript)). If many tests fail at once, read its output first: a broken autoload fails much of the suite
 - Doc-only edits skip the suite
 - `test_scene_load_failed_returns_to_menu_with_reason` (`test/multiplayer/test_lobby_manager.gd`) is flaky — rerun once before treating it as real
 
@@ -57,6 +57,7 @@ How AI coding agents (Claude Code, Codex, Hermes, etc.) work in this repo. Human
 
 - Tab-indented. Official [GDScript Style Guide](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_styleguide.html)
 - `scripts/` is formatted with gdformat (`pip install gdtoolkit==4.8.0`): `gdformat scripts` fixes, `gdformat --check scripts` checks (CI runs it). `scenes/`, `test/` and `addons/` are not checked
-- **Warnings are errors in `scripts/`**, and only there; `scenes/`, `test/` and `addons/` are free. `[debug]` in `project.godot` lists them: every declaration needs a type, where `:=` counts (`untyped_declaration`), plus Godot's default warnings for likely mistakes (unused, shadowed, unreachable, narrowing and so on). A script that breaks one does not load, and `test/core/test_core_code_style.gd` fails naming it
+- **Warnings are errors in `scripts/`**, and only there. Enforced: the ones set under `[debug]` in `project.godot` (every declaration needs a type, where `:=` counts; no unused, shadowed, unreachable code and so on), plus those Godot already makes errors by default. A script that breaks one does not load, and `test/core/test_core_code_style.gd` fails naming it
+- Outside `scripts/`, Godot shows no GDScript warnings at all, not even the ones that are normally errors, such as `$Node` in a member variable without `@onready`. Check those yourself
 - `clamp()` and `Dictionary.get()` return `Variant`, so `var x := clamp(...)` won't parse in `scripts/`. Use `clampi()` / `clampf()` and explicit annotations (`var x: int = dict.get(...)`)
 - **Freed objects:** storing a freed object in an object-typed variable is a runtime error. If you check it with `is_instance_valid()` afterwards, declare it `: Variant`

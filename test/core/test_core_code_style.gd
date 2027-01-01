@@ -20,7 +20,8 @@ func test_every_core_script_compiles() -> void:
 	# Only compile results count here. Loading a script also loads its scenes, and those
 	# print errors of their own when their images are not imported (no Git LFS).
 	for error: GutTrackedError in get_errors():
-		error.handled = true
+		if error.is_engine_error():
+			error.handled = true
 
 
 func _find_scripts(dir: String) -> Array[String]:

@@ -51,6 +51,8 @@ godot --headless --rendering-driver opengl3 -s addons/gut/gut_cmdln.gd -gconfig=
 
 In `scripts/` (only there), Godot's warnings are errors: untyped declarations, plus the default warnings for likely mistakes such as unused or shadowed variables. They are set under `[debug]` in `project.godot`, and `test/core/test_core_code_style.gd` fails naming each script that breaks one. One trap: a variable that may hold a freed object must be `: Variant`, because an object type makes that a runtime error.
 
+Outside `scripts/`, Godot shows no GDScript warnings at all, not even the ones that are normally errors, such as `$Node` in a member variable without `@onready`. Check those yourself.
+
 CI also checks the formatting of `scripts/` (only `scripts/`; `scenes/`, `test/` and `addons/` are not checked):
 
 ```bash

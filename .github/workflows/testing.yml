@@ -22,6 +22,8 @@ jobs:
         import-time: "45"
         # how long tests can run in seconds
         test-timeout: "45"
+        # share of tests that must pass: all of them (the default, 0.99, lets a few failures through)
+        minimum-pass: "1"
         # the directory containing Gut tests
         test-dir: "res://test"
         config-file: "res://gutconfig.json" 
@@ -39,6 +41,6 @@ jobs:
     - uses: actions/checkout@v7
     - uses: actions/setup-python@v7
       with:
-        python-version: "3.x"
+        python-version: "3.13"
     - run: pip install gdtoolkit==4.8.0
     - run: gdformat --check scripts
