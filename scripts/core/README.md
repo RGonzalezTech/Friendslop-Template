@@ -10,6 +10,9 @@ This autoload is responsible for transitioning between scenes via background loa
 - It creates a LoadingOverlay so users know something is happening.
 - It unloads the old world and loads the new one.
 - It waits for the new scene to be fully ready before removing the loading screen.
+- If a threaded load fails or becomes invalid, it stops polling and emits
+  `load_failed` with the scene path; `LobbyManager` returns to the main menu
+  with the failure reason.
 
 **Flow Diagram**
 
