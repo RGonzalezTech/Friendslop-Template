@@ -9,7 +9,7 @@ This folder contains the nodes for tracking connected players and their name/sta
 -   [`DeviceMappingOrchestrator`](./device_mapping_orchestrator.gd): `Node` that bridges the device-mapping modal to the lobby. `take_snapshot()`/`revert_to_snapshot()` bracket the modal session; `commit_mapping()` removes empty guest seats first, then adds new ones (so a moved seat frees capacity), via `LobbyManager.add_local_player`/`remove_local_player`. It stays connected to `LobbyManager.reject_add_player` while in the tree, moves a rejected seat's devices back to the primary slot, and emits `seat_rejected` (the owning lobby UI listens to it to notify the player; the modal itself is usually gone by then). A `"seat already exists"` rejection is ignored, since the server already has that seat. See the [modal README](../../../scenes/ui/device_mapping/README.md).
 -   [LobbyPlayer](./lobby_player.gd): Represents a single player (a "node" under a network peer).
     - **Identity**: Each player is uniquely identified by the combination of `peer_id` and `local_player_id`.
-    - **Naming**: Primary players (`local_player_id == 0`) have a configurable name. Guest players (`local_player_id > 0`) automatically derive their name from their parent (Primary) player.
+    - **Naming**: Primary players (`local_player_id == 0`) have a configurable name. The server picks their starting name when it spawns them: "Player N", with the lowest N no current primary player is using. Guest players (`local_player_id > 0`) automatically derive their name from their parent (Primary) player.
     - **Synchronization**: Managed by [MultiplayerSynchronizer](https://docs.godotengine.org/en/stable/classes/class_multiplayersynchronizer.html).
 
 ## 🏗️ Architecture Overview
@@ -32,9 +32,9 @@ sequenceDiagram
         deactivate LN
     end
     loop on player joined
-        LM->>MS: MultiplayerSpawner.spawn([peer_id, local_id])
+        LM->>MS: MultiplayerSpawner.spawn([peer_id, local_id, starting_name])
         activate MS
-        note right of MS: MultiplayerSpawner handles spawning<br/> LobbyPlayer on all peers.
+        note right of MS: MultiplayerSpawner handles spawning<br/> LobbyPlayer on all peers.<br/>Guests are spawned without starting_name.
         MS->>LP: Instances LobbyPlayer<br/>under /LobbyPlayers
         activate LP
         LP-->>LM: signal player_joined(peer_id, local_id)

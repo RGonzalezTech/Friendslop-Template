@@ -371,6 +371,61 @@ func test_update_player_name_only_updates_host():
 
 #endregion
 
+#region 89-default-player-names: Starting Names
+
+func test_first_player_starts_as_player_1():
+	_lobby_manager.initialize_lobby_as_host()
+	assert_eq(_lobby_manager.get_player(1).player_name, "Player 1", "Host should start as Player 1")
+
+func test_each_player_gets_the_next_starting_name():
+	_lobby_manager._add_player(1)
+	_lobby_manager._add_player(20)
+	_lobby_manager._add_player(30)
+	assert_eq(_get_player_names([1, 20, 30]), ["Player 1", "Player 2", "Player 3"])
+
+func test_starting_name_is_reused_after_a_player_leaves():
+	_lobby_manager._add_player(1)
+	_lobby_manager._add_player(20)
+	_lobby_manager._add_player(30)
+
+	_lobby_manager._on_peer_disconnected(20)
+	await wait_process_frames(2)
+	_lobby_manager._add_player(40)
+
+	assert_eq(_get_player_names([1, 30, 40]), ["Player 1", "Player 3", "Player 2"],
+		"The new player takes the freed number and the others keep their names")
+
+func test_starting_name_ignores_players_queued_for_deletion():
+	_lobby_manager._add_player(1)
+	_lobby_manager._add_player(20)
+
+	_lobby_manager._on_peer_disconnected(20)
+	_lobby_manager._add_player(30) # Same frame: peer 20's node still exists
+
+	assert_eq(_lobby_manager.get_player(30).player_name, "Player 2")
+
+func test_starting_name_skips_number_taken_by_a_rename():
+	_lobby_manager._add_player(1)
+	_lobby_manager.get_player(1).player_name = "Player 2"
+
+	_lobby_manager._add_player(20)
+	_lobby_manager._add_player(30)
+
+	assert_eq(_get_player_names([1, 20, 30]), ["Player 2", "Player 1", "Player 3"])
+
+func test_guests_derive_their_name_and_do_not_use_up_a_number():
+	_lobby_manager._add_player(1)
+	_lobby_manager._add_player(1, 1)
+	_lobby_manager._add_player(20)
+
+	assert_eq(_lobby_manager.get_player(1, 1).player_name, "Player 1 (1)", "Guest name comes from its parent")
+	assert_eq(_lobby_manager.get_player(20).player_name, "Player 2", "Guests should not take a number")
+
+func _get_player_names(peer_ids: Array) -> Array:
+	return peer_ids.map(func(peer_id: int) -> String: return _lobby_manager.get_player(peer_id).player_name)
+
+#endregion
+
 #region Scene Management
 
 func test_scene_transition_on_map_change():
@@ -708,12 +763,17 @@ class TestAddLocalPlayer:
 	## client RPCs resolve on the server, then waits for the client to connect.
 	## The server spawns the client's primary player on connect. Returns the client's peer id.
 	func _setup_server_and_connected_client() -> int:
+		_setup_named_server()
+		return await _setup_connected_client()
+
+	func _setup_named_server() -> void:
 		setup_server()
 		_server_lobby_manager = LobbyManagerCode.new()
 		_server_lobby_manager.name = "LobbyManager"
 		_server_node.add_child(_server_lobby_manager)
 		_server_lobby_manager.scene_manager = double(SceneManagerCode).new()
 
+	func _setup_connected_client() -> int:
 		setup_client()
 		_client_lobby_manager = LobbyManagerCode.new()
 		_client_lobby_manager.name = "LobbyManager"
@@ -801,3 +861,35 @@ class TestAddLocalPlayer:
 		assert_true(is_instance_valid(client_guest), "Client must not free seats itself")
 		if is_instance_valid(client_guest):
 			assert_false(client_guest.is_queued_for_deletion(), "Client must not queue seats for deletion")
+
+	func test_client_sees_the_same_names_as_the_server():
+		_setup_named_server()
+		_server_lobby_manager._add_player(1)
+		_server_lobby_manager._add_player(1, 1)
+		_server_lobby_manager._add_player(50)
+		# Renamed before the client joins
+		_server_lobby_manager.get_player(1).player_name = "Captain"
+
+		var client_id := await _setup_connected_client()
+		await wait_process_frames(4)
+
+		var expected := {"1_0": "Captain", "1_1": "Captain (1)", "50_0": "Player 2", "%d_0" % client_id: "Player 1"}
+		assert_eq(_get_names_by_node(_server_lobby_manager), expected, "Server names")
+		assert_eq(_get_names_by_node(_client_lobby_manager), expected, "Client names")
+
+	func test_client_creates_players_with_their_starting_name():
+		await _setup_server_and_connected_client()
+		var names_on_join: Array[String] = []
+		_client_lobby_manager.player_joined.connect(func(peer_id: int, local_player_id: int) -> void:
+			names_on_join.append(_client_lobby_manager.get_player(peer_id, local_player_id).player_name))
+
+		_server_lobby_manager._add_player(50)
+		await wait_process_frames(4)
+
+		assert_eq(names_on_join, ["Player 2"] as Array[String], "The name should be set before player_joined")
+
+	func _get_names_by_node(lobby_manager: LobbyManagerCode) -> Dictionary:
+		var names := {}
+		for player in lobby_manager.get_all_players():
+			names[str(player.name)] = player.player_name
+		return names

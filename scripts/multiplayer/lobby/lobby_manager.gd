@@ -84,11 +84,16 @@ func _setup_spawner() -> void:
 	_lobby_player_spawner.spawn_function = _spawn_player
 	add_child(_lobby_player_spawner)
 	
+## Runs on every peer with the data passed to `spawn()`: `[peer_id, local_player_id]`, plus
+## the starting name for primary players. Guests derive their name from their parent.
 func _spawn_player(data: Array) -> Node:
 	var peer_id: int = data[0]
 	var local_player_id: int = data[1]
 	
-	return create_player(peer_id, local_player_id)
+	var player := create_player(peer_id, local_player_id)
+	if data.size() > 2:
+		player.player_name = data[2]
+	return player
 
 #endregion
 
@@ -120,7 +125,22 @@ func _add_player(peer_id: int, local_player_id: int = DEFAULT_LOCAL_PLAYER_ID) -
 	if not multiplayer.is_server():
 		return
 	
-	_lobby_player_spawner.spawn([peer_id, local_player_id])
+	var data: Array = [peer_id, local_player_id]
+	if local_player_id == DEFAULT_LOCAL_PLAYER_ID:
+		data.append(_pick_starting_name())
+	_lobby_player_spawner.spawn(data)
+
+## Returns "Player N", with the lowest N that no current primary player is using.
+func _pick_starting_name() -> String:
+	var taken_names: Array[String] = []
+	for player in get_all_players():
+		if player.local_player_id == DEFAULT_LOCAL_PLAYER_ID and not player.is_queued_for_deletion():
+			taken_names.append(player.player_name)
+
+	var number := 1
+	while "Player %d" % number in taken_names:
+		number += 1
+	return "Player %d" % number
 
 #endregion
 
