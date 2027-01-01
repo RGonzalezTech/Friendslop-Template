@@ -49,6 +49,14 @@ godot --headless --rendering-driver opengl3 -s addons/gut/gut_cmdln.gd -gconfig=
 * UI scenes get a load + instantiate smoke test — not full interaction tests.
 * Doc-only changes don't need a test run.
 
+CI also checks the formatting of `scripts/` (only `scripts/`; `scenes/`, `test/` and `addons/` are not checked):
+
+```bash
+pip install gdtoolkit==4.8.0
+gdformat scripts          # fix
+gdformat --check scripts  # check
+```
+
 ## 📝 Documentation
 
 * Every subsystem folder has a `README.md`. Keep it in sync with the code on your branch — planned stuff goes in a `docs/` design doc instead.
@@ -71,4 +79,4 @@ When submitting a pull request, please make sure that you:
 * **Strategies over flags:** New behavior is a new strategy (`BaseNetworkProvider`, `BasePlayerSpawnManager`), not an `if` in the base class.
 * **Server-authoritative:** Clients request, the server validates. Players are always identified by `(peer_id, local_player_id)`.
 * **Use the template's pipes:** Scene changes go through `SceneManager`, gameplay spawning through `HandshakeSpawner`, and input through `ActionRouter`.
-* **GDScript Style:** Adhere to the official [GDScript Style Guide](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_styleguide.html) to keep the codebase consistent. Tabs, and warnings are treated as errors.
+* **GDScript Style:** Adhere to the official [GDScript Style Guide](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_styleguide.html) to keep the codebase consistent. Tabs, and warnings are treated as errors. Code in `scripts/` must pass `gdformat --check scripts` (see [Testing](#-testing)).

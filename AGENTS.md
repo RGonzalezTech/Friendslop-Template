@@ -55,4 +55,5 @@ How AI coding agents (Claude Code, Codex, Hermes, etc.) work in this repo. Human
 ## GDScript
 
 - Tab-indented. Official [GDScript Style Guide](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_styleguide.html)
+- `scripts/` is formatted with gdformat (`pip install gdtoolkit==4.8.0`): `gdformat scripts` fixes, `gdformat --check scripts` checks (CI runs it). `scenes/`, `test/` and `addons/` are not checked
 - **Warnings are errors.** `clamp()` and `Dictionary.get()` return `Variant`, so `var x := clamp(...)` won't parse. Use `clampi()` / `clampf()` and explicit annotations (`var x: int = dict.get(...)`)

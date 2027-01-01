@@ -32,3 +32,13 @@ jobs:
         # relative path to the xml file to read / write GUT's results from, recommended
         # for direct-scene users to check this file if you have issues
         result-output-file: "test_results.xml"
+
+  style:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v7
+      with:
+        python-version: "3.x"
+    - run: pip install gdtoolkit==4.8.0
+    - run: gdformat --check scripts
