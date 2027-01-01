@@ -10,7 +10,7 @@ func test_init_values():
 	assert_eq(_lobby_player.peer_id, 0, "LobbyPlayer peer_id should be 0") # unassigned
 	assert_eq(_lobby_player.local_player_id, LobbyPlayer.DEFAULT_LOCAL_PLAYER_ID, "LobbyPlayer local_player_id should be 0")
 	assert_eq(_lobby_player.status, LobbyPlayer.Status.CONNECTING, "LobbyPlayer status should be CONNECTING")
-	assert_eq(_lobby_player.player_name, "Peer 0", "LobbyPlayer name should be Peer 0 by default")
+	assert_eq(_lobby_player.player_name, "Player", "LobbyPlayer name should be Player by default")
 
 func test_can_only_change_player_name_on_host_local_id():
 	_lobby_player.player_name = "Example Name"

@@ -56,8 +56,8 @@ var _parent_lobby_player: LobbyPlayer:
 		local_player_id = value
 		_apply_ids()
 
-## The name of the player.
-@export var player_name: String = "Peer 0":
+## The name of the player. `LobbyManager` gives each primary player a unique starting name.
+@export var player_name: String = "Player":
 	get = _get_player_name,
 	set = _set_player_name
 
