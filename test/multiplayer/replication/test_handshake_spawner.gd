@@ -147,3 +147,32 @@ func test_replayed_entities_exist_when_synced_fires():
 	await wait_for_signal(client_spawner.synced, 2.0)
 
 	assert_eq(counts, [1], "Replayed entities should be in the tree before synced fires")
+
+# --- Freed nodes ---
+# A tracked node can be freed without going through the spawner. Reading it must stay safe:
+# storing a freed object in an object-typed variable is a runtime error in Godot.
+
+func _track_freed_node(spawner: HandshakeSpawner) -> String:
+	var request: SpawnRequest = SpawnRequest.new("mock_unit", {"hp": 1})
+	var node: Node = Node.new()
+	request.node = node
+	node.free()
+	spawner._spawned[request.spawn_id] = request
+	return request.spawn_id
+
+func test_replay_survives_a_freed_node():
+	var s_id: String = _track_freed_node(server_spawner)
+
+	await wait_for_signal(client_spawner.synced, 2.0)
+
+	assert_true(client_spawner.is_synced(), "The replay should reach its ack")
+	assert_true(client_spawner._spawned.has(s_id), "The entity should be replayed with its last params")
+
+func test_despawn_survives_a_freed_node():
+	var s_id: String = _track_freed_node(server_spawner)
+	watch_signals(server_spawner)
+
+	server_spawner.despawn_id(s_id)
+
+	assert_false(server_spawner._spawned.has(s_id), "The entity should be forgotten")
+	assert_signal_emitted_with_parameters(server_spawner, "despawned", [s_id])

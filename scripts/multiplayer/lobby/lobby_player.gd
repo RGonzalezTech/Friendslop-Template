@@ -9,10 +9,10 @@ const DEFAULT_LOCAL_PLAYER_ID: int = 0
 
 ## The status of the player in the lobby.
 enum Status {
-	CONNECTING, ## Initial state on joining
-	SCENE_LOADING, ## Player is loading the game scene
-	SYNCED, ## Finished handshake/syncing world state
-	IN_GAME ## Active in the game world
+	CONNECTING,  ## Initial state on joining
+	SCENE_LOADING,  ## Player is loading the game scene
+	SYNCED,  ## Finished handshake/syncing world state
+	IN_GAME,  ## Active in the game world
 }
 
 ## Emitted when any of the player's properties change.
@@ -36,15 +36,18 @@ var _parent_lobby_player: LobbyPlayer:
 	set(new):
 		if _parent_lobby_player == new:
 			return
-		
-		if _parent_lobby_player and _parent_lobby_player.info_changed.is_connected(_on_parent_info_changed):
+
+		if (
+			_parent_lobby_player
+			and _parent_lobby_player.info_changed.is_connected(_on_parent_info_changed)
+		):
 			_parent_lobby_player.info_changed.disconnect(_on_parent_info_changed)
-			
+
 		_parent_lobby_player = new
-		
+
 		if _parent_lobby_player:
 			_parent_lobby_player.info_changed.connect(_on_parent_info_changed)
-			
+
 		info_changed.emit()
 
 ## The local device index that controls this player.
@@ -72,24 +75,31 @@ var _parent_lobby_player: LobbyPlayer:
 
 var _server_sync: MultiplayerSynchronizer
 
+
 func _init() -> void:
 	_setup_synchronizers()
 
+
 func _on_parent_info_changed() -> void:
 	info_changed.emit()
+
 
 # Apply the IDs to the node name and emit info_changed
 func _apply_ids() -> void:
 	_set_node_name()
 	info_changed.emit()
 
+
 # Sets the node name (for MultiplayerSpawner/Synchronizer)
 func _set_node_name() -> void:
 	name = str(peer_id) + "_" + str(local_player_id)
 
+
 func _set_player_name(value: String) -> void:
 	if local_player_id != DEFAULT_LOCAL_PLAYER_ID:
-		push_warning("Trying to set player_name on guest player. Only the host player can accept updates to player_name.")
+		push_warning(
+			"Trying to set player_name on guest player. Only the host player can accept updates to player_name."
+		)
 		return
 
 	if player_name == value:
@@ -99,21 +109,29 @@ func _set_player_name(value: String) -> void:
 	player_name = value
 	info_changed.emit()
 
+
 func _get_player_name() -> String:
 	if local_player_id == DEFAULT_LOCAL_PLAYER_ID:
 		return player_name
 	else:
 		_assert_parent_player()
-		var parent_name = _parent_lobby_player.player_name
+		var parent_name: String = _parent_lobby_player.player_name
 		return "%s (%d)" % [parent_name, local_player_id]
+
 
 # Assert that we have a valid parent player
 func _assert_parent_player() -> void:
 	# This is a guest player now.
 	# Make sure they they have a parent.
 	assert(_parent_lobby_player, "Guest player must have a parent")
-	assert(_parent_lobby_player.peer_id == peer_id, "Guest player's parent must have the same peer_id")
-	assert(_parent_lobby_player.local_player_id == DEFAULT_LOCAL_PLAYER_ID, "Guest player's parent must be the host player")
+	assert(
+		_parent_lobby_player.peer_id == peer_id, "Guest player's parent must have the same peer_id"
+	)
+	assert(
+		_parent_lobby_player.local_player_id == DEFAULT_LOCAL_PLAYER_ID,
+		"Guest player's parent must be the host player"
+	)
+
 
 ## Updates the name of the player.
 ## Expects remote sender == peer_id.
@@ -130,6 +148,7 @@ func update_player_name(new_name: String) -> void:
 
 	player_name = new_name
 
+
 @rpc("any_peer", "call_local", "reliable")
 func set_status(new_status: Status) -> void:
 	if not multiplayer.is_server():
@@ -137,12 +156,15 @@ func set_status(new_status: Status) -> void:
 		return
 
 	# A player can only update their own status
-	var remote_sender_id = multiplayer.get_remote_sender_id()
+	var remote_sender_id: int = multiplayer.get_remote_sender_id()
 	if remote_sender_id != peer_id:
-		push_warning("Only the player %d can update their own status, not %d" % [peer_id, remote_sender_id])
+		push_warning(
+			"Only the player %d can update their own status, not %d" % [peer_id, remote_sender_id]
+		)
 		return
 
 	status = new_status
+
 
 ## Programmatically creates MultiplayerSynchronizer.
 ## This allows the script to function without a pre-made scene.
@@ -150,10 +172,10 @@ func _setup_synchronizers() -> void:
 	# Server-authoritative synchronizer (for status)
 	_server_sync = MultiplayerSynchronizer.new()
 	_server_sync.name = "ServerSynchronizer"
-	
+
 	var server_config := SceneReplicationConfig.new()
 	server_config.add_property(NodePath(":status"))
 	server_config.add_property(NodePath(":player_name"))
-	
+
 	_server_sync.replication_config = server_config
 	add_child(_server_sync)

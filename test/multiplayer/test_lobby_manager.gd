@@ -329,6 +329,17 @@ func test_spawn_and_remove_lobby_player_on_peer_connection():
 	await wait_process_frames(2) # queue_free
 	assert_null(_lobby_manager.get_player(peer_id), "Player node should be removed for disconnected peer")
 
+# Storing a freed object in an object-typed variable is a runtime error in Godot.
+func test_peer_disconnect_survives_a_freed_player():
+	var peer_id: int = 42
+	var player: LobbyPlayer = LobbyPlayer.new()
+	_lobby_manager._players_by_peer_and_local_id[peer_id] = {0: player}
+	player.free()
+
+	_lobby_manager._on_peer_disconnected(peer_id)
+
+	assert_false(_lobby_manager._players_by_peer_and_local_id.has(peer_id), "The peer should be forgotten")
+
 func test_update_player_status_updates_found_local_players():
 	# Base player (It's a mocked player)
 	var new_player = _add_player(1, 0)
