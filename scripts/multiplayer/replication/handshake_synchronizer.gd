@@ -5,6 +5,7 @@ extends MultiplayerSynchronizer
 
 var _handshake: HandshakeRetryTimer
 
+
 func _enter_tree() -> void:
 	if not replication_config:
 		replication_config = SceneReplicationConfig.new()
@@ -16,9 +17,11 @@ func _enter_tree() -> void:
 		_handshake.sync_requested.connect(_on_sync_requested)
 		add_child(_handshake)
 
+
 func _on_sync_requested() -> void:
 	# Always request sync from the server
 	_rpc_client_request_sync.rpc_id(1)
+
 
 # Client -> Server: I'm ready to play!
 # Lets the server know that the client is ready to sync this node.
@@ -31,6 +34,7 @@ func _rpc_client_request_sync() -> void:
 	var sender_id = multiplayer.get_remote_sender_id()
 	set_visibility_for(sender_id, true)
 	_rpc_server_ack_sync.rpc_id(sender_id)
+
 
 # Server -> Client: I've added your permissions
 # Lets the client know that they can stop requesting sync.

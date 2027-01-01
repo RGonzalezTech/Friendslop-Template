@@ -47,12 +47,12 @@ var _device_to_slot: Dictionary = {}
 ## slot → Array[device_id]
 var _slot_to_devices: Dictionary = {}
 
-
 ## Dependency injection seam for testing. Defaults to real Input.
 ## Inject a GUT [code]double(InputProvider)[/code] to stub connected joypads.
 var input_provider: InputProvider = InputProvider.new()
 
 #region Lifecycle
+
 
 func _ready() -> void:
 	# MKB is permanently slot 0 — always active, never leaves.
@@ -68,8 +68,8 @@ func _ready() -> void:
 
 #endregion
 
-
 #region Public API — Mapping
+
 
 ## Binds `device_id` to `slot`.
 ## A `device_id` of `MKB` is a no-op.
@@ -147,10 +147,11 @@ func restore_bindings(snapshot: Dictionary) -> void:
 		var slot: int = snapshot[device_id]
 		bind_device(device_id, slot)
 
+
 #endregion
 
-
 #region Public API — Queries
+
 
 ## Returns the slot that [param device_id] is bound to.
 ## Unbound devices default to slot 0 (primary).
@@ -194,10 +195,11 @@ func has_available_gamepad() -> bool:
 	var devices: Array = _slot_to_devices.get(PRIMARY_SLOT, [])
 	return devices.size() > 1
 
+
 #endregion
 
-
 #region Internal — Dictionary Helpers
+
 
 ## Binds a device to a slot without triggering RPCs or signals.
 ##
@@ -229,7 +231,7 @@ func _add_device_to_slot_list(device_id: int, slot: int) -> void:
 	# If slot is empty, create a new array for it
 	if not _slot_to_devices.has(slot):
 		_slot_to_devices[slot] = []
-		
+
 	# Add the device to the slot
 	_slot_to_devices[slot].append(device_id)
 
@@ -256,10 +258,11 @@ func _slot_has_devices(slot: int) -> bool:
 func _should_deactivate_slot(slot: int) -> bool:
 	return slot != PRIMARY_SLOT and not _slot_has_devices(slot)
 
+
 #endregion
 
-
 #region Internal — Hotplug
+
 
 ## Reacts to gamepad connect / disconnect.
 ## Connect → auto-bind to slot 0. Disconnect → unbind.

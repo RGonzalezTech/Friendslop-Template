@@ -18,10 +18,12 @@ var params: Dictionary
 var node: Object
 #endregion
 
+
 func _init(s_type: String = "", s_params: Dictionary = {}) -> void:
 	spawn_id = new_id()
 	type = s_type
 	params = s_params
+
 
 ## Generates a new ID
 static func new_id() -> String:
@@ -29,17 +31,16 @@ static func new_id() -> String:
 	var key := crypto.generate_random_bytes(16)
 	return key.hex_encode()
 
+
 ## Converts the spawn data to a dictionary
 func to_dict() -> Dictionary:
-	return {
-		"spawn_id": spawn_id,
-		"type": type,
-		"params": params
-	}
+	return {"spawn_id": spawn_id, "type": type, "params": params}
+
 
 ## Validates a dictionary to ensure it contains the required keys
 static func validate_dict(data: Dictionary) -> bool:
 	return data.has("spawn_id") and data.has("type") and data.has("params")
+
 
 ## Converts a dictionary to spawn data
 static func from_dict(data: Dictionary) -> SpawnRequest:

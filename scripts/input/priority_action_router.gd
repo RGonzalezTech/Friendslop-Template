@@ -12,8 +12,10 @@ class_name PriorityActionRouter
 ## Invariant: a matched event is marked handled, so focused controls never see it.
 ## Unmonitored actions (like `ui_accept`) still reach the GUI.
 
+
 func _input(event: InputEvent) -> void:
-    _route(event)
+	_route(event)
+
 
 func _unhandled_input(_event: InputEvent) -> void:
-    pass
+	pass

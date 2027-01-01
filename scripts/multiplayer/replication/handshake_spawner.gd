@@ -11,7 +11,7 @@ signal despawned(s_id: String)
 ## Client-Side: Emitted once, when the server acks the spawn replay.
 ## Every replayed entity is already in the tree when this fires.
 ## The server never emits it; it is synced from the start (see `is_synced()`).
-signal synced()
+signal synced
 
 ## Group every spawner joins, so a `NetworkLevelRoot` can find the spawners
 ## it must wait on before hiding the loading screen.
@@ -32,9 +32,11 @@ var _is_synced: bool = false
 
 #region init
 
+
 func _enter_tree() -> void:
 	assert(spawn_path, "HandshakeSpawner must have a spawn_path")
 	add_to_group(GROUP)
+
 
 func _ready() -> void:
 	_spawn_node = get_node(spawn_path)
@@ -47,18 +49,22 @@ func _ready() -> void:
 		_handshake.sync_requested.connect(func(): _rpc_request_spawn_replay.rpc_id(1))
 		add_child(_handshake)
 
+
 #endregion
 
 #region Sync API
+
 
 ## True once this spawner holds the server's full spawn history.
 ## Always true on the server; on clients, true after the replay ack.
 func is_synced() -> bool:
 	return _is_synced
 
+
 #endregion
 
 #region Server API
+
 
 ## Spawns an entity of the matching type, then
 ## sends the spawn packet to all peers.
@@ -86,7 +92,7 @@ func despawn_id(s_id: String) -> void:
 	var peer = multiplayer.multiplayer_peer
 	if not peer:
 		return
-	
+
 	const CONNECTED = MultiplayerPeer.ConnectionStatus.CONNECTION_CONNECTED
 
 	if peer.get_connection_status() != CONNECTED:
@@ -114,7 +120,10 @@ func despawn_node(node: Node) -> void:
 	if s_id != "":
 		despawn_id(s_id)
 	else:
-		push_warning("HandshakeSpawner: Attempted to despawn_id node without s_id metadata: %s" % node.name)
+		push_warning(
+			"HandshakeSpawner: Attempted to despawn_id node without s_id metadata: %s" % node.name
+		)
+
 
 #endregion
 
@@ -128,20 +137,21 @@ func _rpc_request_spawn_replay() -> void:
 		return
 
 	var sender_id = multiplayer.get_remote_sender_id()
-	
+
 	# Replay history for this specific client
 	for spawn_id in _spawned:
 		var this_request: SpawnRequest = _spawned[spawn_id]
-		
+
 		# This allows the asset to grab the new position, health, etc.
 		var spawned_node = this_request.node
 		if is_instance_valid(spawned_node) and spawned_node.has_method("get_spawn_params"):
 			this_request.params = spawned_node.get_spawn_params()
-		
+
 		var packet = this_request.to_dict()
 		_rpc_spawn.rpc_id(sender_id, packet)
-	
+
 	_rpc_ack_spawn_replay.rpc_id(sender_id)
+
 
 #endregion
 
@@ -168,14 +178,19 @@ func _rpc_spawn(packet: Dictionary) -> void:
 	if _spawned.has(spawn_req.spawn_id):
 		# We already have this entity, ignore it
 		return
-	
+
 	# Get the "SpawnableResource" for this type
 	var spawnable: SpawnableResource = spawnables.get(spawn_req.type)
 	assert(spawnable, "Invalid spawn type: %s" % spawn_req.type)
 
 	var new_node = spawnable.spawn(spawn_req.params)
 	if not new_node:
-		push_warning("HandshakeSpawner: SpawnableResource %s returned null for s_id %s" % [spawn_req.type, spawn_req.spawn_id])
+		push_warning(
+			(
+				"HandshakeSpawner: SpawnableResource %s returned null for s_id %s"
+				% [spawn_req.type, spawn_req.spawn_id]
+			)
+		)
 		return
 
 	# Track metadata for easy lookup
@@ -198,7 +213,7 @@ func _rpc_despawn(s_id: String) -> void:
 
 	var spawn_req = _spawned[s_id]
 	var node = spawn_req.node
-	
+
 	# Clean up from dictionary first to prevent re-entry
 	_spawned.erase(s_id)
 

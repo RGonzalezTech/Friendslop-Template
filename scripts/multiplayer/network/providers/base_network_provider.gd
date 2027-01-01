@@ -17,20 +17,24 @@ signal connection_failed(reason: String)
 func _init() -> void:
 	pass
 
+
 ## Starts hosting a game asynchronously.
 ## Should eventually emit [signal connection_created] or [signal connection_failed].
 func host_game() -> void:
 	assert(false, "host_game() must be implemented by a subclass.")
+
 
 ## Joins a game asynchronously.
 ## Should eventually emit [signal connection_created] or [signal connection_failed].
 func join_game() -> void:
 	assert(false, "join_game() must be implemented by a subclass.")
 
+
 ## Returns the name of the provider class for debugging.
 func get_class_name() -> String:
 	assert(false, "get_class_name() must be implemented by a subclass.")
 	return ""
+
 
 ## Shuts down the provider and cleans up resources.
 ## Override this to provide specific cleanup logic (e.g., closing Steam lobbies).
