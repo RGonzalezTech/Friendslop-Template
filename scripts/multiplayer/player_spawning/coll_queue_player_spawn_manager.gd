@@ -28,7 +28,7 @@ func _ready() -> void:
 
 ## [OVERRIDE] Rather than instantly spawn players, we add them to the queue to try to spawn every N seconds
 func _on_player_ready_for_gameplay(peer_id: int, local_player_id: int) -> void:
-	var players_for_peer = _spawned_players.get(peer_id, {})
+	var players_for_peer: Dictionary = _spawned_players.get(peer_id, {})
 	if players_for_peer.has(local_player_id):
 		return
 
@@ -47,7 +47,7 @@ func _on_player_left(peer_id: int, local_player_id: int) -> void:
 	super(peer_id, local_player_id)
 
 	# And also, remove from the spawn_queue if they haven't spawned yet
-	var index = -1
+	var index: int = -1
 	for i in range(_spawn_queue.size()):
 		if _spawn_queue[i][0] == peer_id and _spawn_queue[i][1] == local_player_id:
 			index = i
@@ -67,14 +67,14 @@ func _try_spawn() -> void:
 		return
 
 	# We try to utilize all available spawn points in a single frame
-	var available_spawn_points = spawn_points.get_child_count()
+	var available_spawn_points: int = spawn_points.get_child_count()
 	for i in range(available_spawn_points):
 		# Stop if no more players to spawn
 		if _spawn_queue.is_empty():
 			break
 
 		# Must be [Area2D] or [Area3D]
-		var this_spawn_point = spawn_points.get_child(i)
+		var this_spawn_point: Node = spawn_points.get_child(i)
 		assert(
 			this_spawn_point.has_method("has_overlapping_bodies"),
 			"Spawn point must be an Area2D or Area3D"
@@ -85,8 +85,8 @@ func _try_spawn() -> void:
 			continue
 
 		# Else: Spawn next player in queue here
-		var entry = _spawn_queue.pop_front()
-		var params = _make_spawn_params(entry[0], entry[1], this_spawn_point)
+		var entry: Array = _spawn_queue.pop_front()
+		var params: Dictionary = _make_spawn_params(entry[0], entry[1], this_spawn_point)
 		_validate_params(params)
 		handshake_spawner.spawn(player_spawner_label, params)
 

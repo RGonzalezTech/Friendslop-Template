@@ -14,8 +14,8 @@ func _init(p_address: String = "127.0.0.1", p_port: int = 7000) -> void:
 
 
 func host_game() -> void:
-	var peer = ENetMultiplayerPeer.new()
-	var err = peer.create_server(port)
+	var peer: ENetMultiplayerPeer = ENetMultiplayerPeer.new()
+	var err: Error = peer.create_server(port)
 	if err == OK:
 		connection_created.emit(peer)
 	else:
@@ -23,8 +23,8 @@ func host_game() -> void:
 
 
 func join_game() -> void:
-	var peer = ENetMultiplayerPeer.new()
-	var err = peer.create_client(address, port)
+	var peer: ENetMultiplayerPeer = ENetMultiplayerPeer.new()
+	var err: Error = peer.create_client(address, port)
 	if err == OK:
 		connection_created.emit(peer)
 	else:
@@ -32,7 +32,7 @@ func join_game() -> void:
 
 
 func shutdown() -> void:
-	var peer = PeerManager.multiplayer.multiplayer_peer
+	var peer: MultiplayerPeer = PeerManager.multiplayer.multiplayer_peer
 	if peer:
 		peer.close()
 	PeerManager.multiplayer.multiplayer_peer = null

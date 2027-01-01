@@ -45,6 +45,6 @@ static func validate_dict(data: Dictionary) -> bool:
 ## Converts a dictionary to spawn data
 static func from_dict(data: Dictionary) -> SpawnRequest:
 	assert(validate_dict(data), "Invalid spawn data")
-	var new_spawn = SpawnRequest.new(data.type, data.params)
+	var new_spawn: SpawnRequest = SpawnRequest.new(data.type, data.params)
 	new_spawn.spawn_id = data.spawn_id
 	return new_spawn

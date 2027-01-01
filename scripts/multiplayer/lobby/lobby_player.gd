@@ -115,7 +115,7 @@ func _get_player_name() -> String:
 		return player_name
 	else:
 		_assert_parent_player()
-		var parent_name = _parent_lobby_player.player_name
+		var parent_name: String = _parent_lobby_player.player_name
 		return "%s (%d)" % [parent_name, local_player_id]
 
 
@@ -156,7 +156,7 @@ func set_status(new_status: Status) -> void:
 		return
 
 	# A player can only update their own status
-	var remote_sender_id = multiplayer.get_remote_sender_id()
+	var remote_sender_id: int = multiplayer.get_remote_sender_id()
 	if remote_sender_id != peer_id:
 		push_warning(
 			"Only the player %d can update their own status, not %d" % [peer_id, remote_sender_id]

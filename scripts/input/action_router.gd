@@ -53,7 +53,7 @@ static func device_action_name(action: String, device: int) -> String:
 
 ## Reverse of device_action_name
 static func base_action_from_device_action(device_action: String) -> String:
-	var parts = device_action.rsplit("_device_", false, 1)
+	var parts: PackedStringArray = device_action.rsplit("_device_", false, 1)
 	if parts.size() == 2 and parts[1].is_valid_int():
 		return parts[0]
 	return device_action
@@ -96,7 +96,7 @@ func _route(event: InputEvent) -> void:
 		if not _matches(event, action_name):
 			continue
 
-		var base_action_name = base_action_from_device_action(action_name)
+		var base_action_name: String = base_action_from_device_action(action_name)
 		action_detected.emit(base_action_name, event)
 		if is_inside_tree():
 			get_viewport().set_input_as_handled()
@@ -134,7 +134,7 @@ func _ready() -> void:
 
 
 func _setup_mkb_actions(new_action_name: String, events_from_base_action: Array) -> void:
-	for ev in events_from_base_action:
+	for ev: InputEvent in events_from_base_action:
 		if not is_mkb(ev):
 			continue
 		InputMap.action_add_event(new_action_name, ev)
@@ -143,10 +143,10 @@ func _setup_mkb_actions(new_action_name: String, events_from_base_action: Array)
 func _setup_gamepad_actions(
 	new_action_name: String, events_from_base_action: Array, device: int
 ) -> void:
-	for ev in events_from_base_action:
+	for ev: InputEvent in events_from_base_action:
 		if not is_joypad(ev):
 			continue
-		var new_ev = ev.duplicate()
+		var new_ev: InputEvent = ev.duplicate()
 		new_ev.device = device
 		InputMap.action_add_event(new_action_name, new_ev)
 
@@ -171,7 +171,7 @@ func _clone_and_configure_device_action(base_action_name: String, device: int) -
 	else:
 		InputMap.add_action(new_action_name, InputMap.action_get_deadzone(base_action_name))
 
-	var events_from_base_action = InputMap.action_get_events(base_action_name)
+	var events_from_base_action: Array[InputEvent] = InputMap.action_get_events(base_action_name)
 	if device == MKB:
 		_setup_mkb_actions(new_action_name, events_from_base_action)
 	else:

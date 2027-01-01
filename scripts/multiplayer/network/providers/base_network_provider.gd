@@ -5,11 +5,11 @@ class_name BaseNetworkProvider
 ## Handles high-level connection initialization and teardown.
 
 ## Emitted when the provider successfully creates a multiplayer peer.
-# @warning_ignore("unused_signal")
+@warning_ignore("unused_signal")
 signal connection_created(peer: MultiplayerPeer)
 
 ## Emitted when the provider fails to initialize the connection.
-# @warning_ignore("unused_signal")
+@warning_ignore("unused_signal")
 signal connection_failed(reason: String)
 
 

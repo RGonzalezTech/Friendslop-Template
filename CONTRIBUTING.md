@@ -49,6 +49,8 @@ godot --headless --rendering-driver opengl3 -s addons/gut/gut_cmdln.gd -gconfig=
 * UI scenes get a load + instantiate smoke test — not full interaction tests.
 * Doc-only changes don't need a test run.
 
+In `scripts/` (only there), Godot's warnings are errors: untyped declarations, plus the default warnings for likely mistakes such as unused or shadowed variables. They are set under `[debug]` in `project.godot`, and `test/core/test_core_code_style.gd` fails naming each script that breaks one. One trap: a variable that may hold a freed object must be `: Variant`, because an object type makes that a runtime error.
+
 CI also checks the formatting of `scripts/` (only `scripts/`; `scenes/`, `test/` and `addons/` are not checked):
 
 ```bash
@@ -79,4 +81,4 @@ When submitting a pull request, please make sure that you:
 * **Strategies over flags:** New behavior is a new strategy (`BaseNetworkProvider`, `BasePlayerSpawnManager`), not an `if` in the base class.
 * **Server-authoritative:** Clients request, the server validates. Players are always identified by `(peer_id, local_player_id)`.
 * **Use the template's pipes:** Scene changes go through `SceneManager`, gameplay spawning through `HandshakeSpawner`, and input through `ActionRouter`.
-* **GDScript Style:** Adhere to the official [GDScript Style Guide](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_styleguide.html) to keep the codebase consistent. Tabs, and warnings are treated as errors. Code in `scripts/` must pass `gdformat --check scripts` (see [Testing](#-testing)).
+* **GDScript Style:** Adhere to the official [GDScript Style Guide](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_styleguide.html) to keep the codebase consistent. Tabs. Code in `scripts/` must have a type on every declaration, compile without the warnings listed under `[debug]` in `project.godot`, and pass `gdformat --check scripts` (see [Testing](#-testing)).

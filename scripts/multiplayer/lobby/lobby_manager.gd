@@ -152,13 +152,13 @@ func has_room() -> bool:
 ## If [param local_player_id] is not the default value, it will try to find the host player
 ## and set it as the parent of the new player.
 func create_player(peer_id: int, local_player_id: int = DEFAULT_LOCAL_PLAYER_ID) -> LobbyPlayer:
-	var new_player = LobbyPlayer.new()
+	var new_player: LobbyPlayer = LobbyPlayer.new()
 	new_player.peer_id = peer_id
 
 	if local_player_id != DEFAULT_LOCAL_PLAYER_ID:
 		# Trying to create a guest player.
 		# Check if we have a "host"
-		var host_player = get_player(peer_id)
+		var host_player: LobbyPlayer = get_player(peer_id)
 		if not host_player:
 			new_player.free()
 			return null
@@ -185,7 +185,7 @@ func get_players(peer_id: int) -> Dictionary:
 func is_player_ready_for_gameplay(
 	peer_id: int, local_player_id: int = DEFAULT_LOCAL_PLAYER_ID
 ) -> bool:
-	var this_player = get_player(peer_id, local_player_id)
+	var this_player: LobbyPlayer = get_player(peer_id, local_player_id)
 	if not this_player:
 		return false
 
@@ -202,11 +202,11 @@ func is_player_ready_for_gameplay(
 
 ## Returns the local player node.
 func get_local_player(local_player_id: int = DEFAULT_LOCAL_PLAYER_ID) -> LobbyPlayer:
-	var has_peer = multiplayer.multiplayer_peer
+	var has_peer: MultiplayerPeer = multiplayer.multiplayer_peer
 	if not has_peer:
 		return null
 
-	var conn_status = has_peer.get_connection_status()
+	var conn_status: MultiplayerPeer.ConnectionStatus = has_peer.get_connection_status()
 	if conn_status != MultiplayerPeer.ConnectionStatus.CONNECTION_CONNECTED:
 		return null
 
@@ -215,11 +215,11 @@ func get_local_player(local_player_id: int = DEFAULT_LOCAL_PLAYER_ID) -> LobbyPl
 
 ## Returns a Dictionary of local_player_id -> LobbyPlayer for the local peer.
 func get_local_players() -> Dictionary:
-	var has_peer = multiplayer.multiplayer_peer
+	var has_peer: MultiplayerPeer = multiplayer.multiplayer_peer
 	if not has_peer:
 		return {}
 
-	var conn_status = has_peer.get_connection_status()
+	var conn_status: MultiplayerPeer.ConnectionStatus = has_peer.get_connection_status()
 	if conn_status != MultiplayerPeer.ConnectionStatus.CONNECTION_CONNECTED:
 		return {}
 
@@ -242,7 +242,7 @@ func get_all_player_peer_ids() -> Array[int]:
 
 ## Requests a name update. Server will validate and sync via RPC.
 func update_player_name(new_name: String) -> void:
-	var player_node = get_local_player(DEFAULT_LOCAL_PLAYER_ID)
+	var player_node: LobbyPlayer = get_local_player(DEFAULT_LOCAL_PLAYER_ID)
 	if player_node:
 		player_node.update_player_name.rpc_id(1, new_name)
 
@@ -251,7 +251,7 @@ func update_player_name(new_name: String) -> void:
 func update_player_status(
 	new_status: LobbyPlayer.Status, local_player_id: int = DEFAULT_LOCAL_PLAYER_ID
 ) -> void:
-	var player_node = get_local_player(local_player_id)
+	var player_node: LobbyPlayer = get_local_player(local_player_id)
 	if player_node:
 		player_node.set_status.rpc_id(1, new_status)
 
@@ -259,8 +259,8 @@ func update_player_status(
 ## For each [LobbyPlayer] spawned for our peer, we request that it is
 ## updated to the given status.
 func update_all_local_player_status(new_status: LobbyPlayer.Status) -> void:
-	var local_players = get_local_players()
-	for local_player_id in local_players.keys():
+	var local_players: Dictionary = get_local_players()
+	for local_player_id: int in local_players.keys():
 		update_player_status(new_status, local_player_id)
 
 
@@ -315,10 +315,11 @@ func _on_peer_disconnected(peer_id: int) -> void:
 	if not multiplayer.is_server():
 		return
 	# Remove all players associated with this peer_id
-	var players_for_peer = get_players(peer_id)
+	var players_for_peer: Dictionary = get_players(peer_id)
 
-	for local_player_id in players_for_peer.keys():
-		var player_node = players_for_peer[local_player_id]
+	for local_player_id: int in players_for_peer.keys():
+		# Variant: it may be freed, and assigning that to a `LobbyPlayer` variable is an error.
+		var player_node: Variant = players_for_peer[local_player_id]
 		if player_node:
 			player_node.queue_free()
 	_players_by_peer_and_local_id.erase(peer_id)

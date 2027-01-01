@@ -163,7 +163,7 @@ func get_player_for_device(device_id: int) -> int:
 func get_devices_for_player(slot: int) -> Array[int]:
 	var devices: Array = _slot_to_devices.get(slot, [])
 	var typed: Array[int] = []
-	for d in devices:
+	for d: int in devices:
 		typed.append(d)
 	return typed
 
@@ -183,7 +183,7 @@ func get_is_coop() -> bool:
 func get_active_slots() -> Array[int]:
 	var slots: Array = _slot_to_devices.keys()
 	var typed: Array[int] = []
-	for s in slots:
+	for s: int in slots:
 		typed.append(s)
 	return typed
 

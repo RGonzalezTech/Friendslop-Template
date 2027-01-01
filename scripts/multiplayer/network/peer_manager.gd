@@ -30,11 +30,13 @@ var _provider: BaseNetworkProvider
 
 func _ready() -> void:
 	# Automatically emit connection_established when the client connects to a server
-	multiplayer.connected_to_server.connect(func(): connection_established.emit())
+	multiplayer.connected_to_server.connect(func() -> void: connection_established.emit())
 	multiplayer.server_disconnected.connect(
-		func(): connection_shutdown.emit("Server disconnected.")
+		func() -> void: connection_shutdown.emit("Server disconnected.")
 	)
-	multiplayer.connection_failed.connect(func(): connection_shutdown.emit("Connection failed."))
+	multiplayer.connection_failed.connect(
+		func() -> void: connection_shutdown.emit("Connection failed.")
+	)
 
 
 #region API

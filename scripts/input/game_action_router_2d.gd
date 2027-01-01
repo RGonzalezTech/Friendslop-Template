@@ -57,8 +57,8 @@ func _check_look_source(event: InputEvent) -> void:
 ## Automatically handles Mouse vs. Action source based on recent input.
 func get_look_direction() -> Vector2:
 	if current_look_source == LookSource.ACTION:
-		var horizontal = get_axis("look_left", "look_right")
-		var vertical = get_axis("look_up", "look_down")
+		var horizontal: float = get_axis("look_left", "look_right")
+		var vertical: float = get_axis("look_up", "look_down")
 		return Vector2(horizontal, vertical)
 	else:
 		# Mouse peeking logic

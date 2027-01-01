@@ -31,7 +31,7 @@ func _rpc_client_request_sync() -> void:
 		return
 
 	# Start sending sync data to the client
-	var sender_id = multiplayer.get_remote_sender_id()
+	var sender_id: int = multiplayer.get_remote_sender_id()
 	set_visibility_for(sender_id, true)
 	_rpc_server_ack_sync.rpc_id(sender_id)
 

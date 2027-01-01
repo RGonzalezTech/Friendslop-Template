@@ -96,7 +96,7 @@ func start_transition_to(path: String) -> void:
 	# while the fade-in / loading overlay is still active
 	# This is useful for when a scene load is triggered while another is in progress
 	_active_scene_load_id += 1
-	var this_scene_load_id = _active_scene_load_id
+	var this_scene_load_id: int = _active_scene_load_id
 
 	_target_scene = path
 	is_loading = true  # Signal to lobby manager to update player status to SCENE_LOADING
@@ -108,7 +108,7 @@ func start_transition_to(path: String) -> void:
 		return
 
 	# Assume we are the latest load, so continue
-	var err = ResourceLoader.load_threaded_request(_target_scene)
+	var err: Error = ResourceLoader.load_threaded_request(_target_scene)
 	if err != OK:
 		load_failed.emit("Failed to load scene: " + _target_scene)
 		mark_scene_as_loaded(get_tree().root)
@@ -137,10 +137,12 @@ func mark_scene_as_loaded(node: Node) -> void:
 
 #region signals
 func _on_load_status_check() -> void:
-	var this_tick_id = _active_scene_load_id
+	var this_tick_id: int = _active_scene_load_id
 
-	var progress_holder = []
-	var status = ResourceLoader.load_threaded_get_status(_target_scene, progress_holder)
+	var progress_holder: Array = []
+	var status: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(
+		_target_scene, progress_holder
+	)
 
 	if this_tick_id != _active_scene_load_id:
 		# Another transition overtook this one during the status check
@@ -149,7 +151,7 @@ func _on_load_status_check() -> void:
 
 	match status:
 		ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			var progress = progress_holder[0] if progress_holder.size() > 0 else 0
+			var progress: Variant = progress_holder[0] if progress_holder.size() > 0 else 0
 			_loading_overlay.update_progress(progress)
 		ResourceLoader.THREAD_LOAD_LOADED:
 			stop()
