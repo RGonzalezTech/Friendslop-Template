@@ -144,8 +144,7 @@ func _on_load_status_check() -> void:
             stop()
             var scene: PackedScene = ResourceLoader.load_threaded_get(_target_scene)
             _perform_scene_change(scene)
-        [ResourceLoader.THREAD_LOAD_FAILED,
-        ResourceLoader.THREAD_LOAD_INVALID_RESOURCE]:
+        ResourceLoader.THREAD_LOAD_FAILED, ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
             stop()
             load_failed.emit("Failed to load scene: " + _target_scene)
 #endregion

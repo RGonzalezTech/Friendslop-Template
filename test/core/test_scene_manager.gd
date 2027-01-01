@@ -59,6 +59,13 @@ func test_fails_on_invalid_path():
 	
 	assert_signal_emitted(_scene_manager.load_failed)
 
+	# The initial path guard and the two post-request failure statuses must
+	# all report a reason rather than leaving the loading poll running.
+	clear_signal_watcher()
+	_check_polling_invalid_resource()
+	clear_signal_watcher()
+	await _check_polling_failed_resource()
+
 func test_ignores_empty_paths():
 	_scene_manager.start_transition_to("")
 	assert_false(_scene_manager.is_loading, "Should not be loading for empty path")
@@ -104,3 +111,46 @@ func test_go_to_main_menu_transitions():
 	_scene_manager.go_to_main_menu()
 	assert_eq(_scene_manager._target_scene, SceneManagerCode.MAIN_MENU)
 	assert_true(_scene_manager.is_loading)
+
+func _check_polling_invalid_resource():
+	var path := "user://scene_manager_not_requested_%d.tscn" % Time.get_ticks_usec()
+	assert_eq(ResourceLoader.load_threaded_get_status(path), ResourceLoader.THREAD_LOAD_INVALID_RESOURCE)
+
+	_assert_failed_poll(path)
+
+func _check_polling_failed_resource():
+	var path := "user://scene_manager_broken_%d.tscn" % Time.get_ticks_usec()
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	assert_not_null(file)
+	if file == null:
+		return
+	file.store_string("not a valid scene")
+	file.close()
+	assert_eq(ResourceLoader.load_threaded_request(path), OK)
+	await wait_until(func(): return ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS, 2.0)
+	assert_eq(ResourceLoader.load_threaded_get_status(path), ResourceLoader.THREAD_LOAD_FAILED)
+	# The deliberately malformed scene produces these two Godot loader errors.
+	assert_engine_error('Condition "error" is true.')
+	assert_engine_error('Condition "found" is true. Returning: Ref<Resource>()')
+
+	_assert_failed_poll(path)
+	# Consume the failed native request so its loader token cannot leak into later tests.
+	assert_null(ResourceLoader.load_threaded_get(path))
+	assert_eq(ResourceLoader.load_threaded_get_status(path), ResourceLoader.THREAD_LOAD_INVALID_RESOURCE)
+	assert_eq(DirAccess.remove_absolute(ProjectSettings.globalize_path(path)), OK)
+
+func _assert_failed_poll(path: String):
+	watch_signals(_scene_manager)
+	_scene_manager._target_scene = path
+	_scene_manager.is_loading = true
+	_scene_manager.start()
+	assert_false(_scene_manager.is_stopped(), "Polling should be active")
+
+	_scene_manager._on_load_status_check()
+
+	assert_true(_scene_manager.is_stopped(), "Failure must stop polling")
+	assert_signal_emitted_with_parameters(_scene_manager.load_failed, ["Failed to load scene: " + path])
+	assert_signal_emit_count(_scene_manager.load_failed, 1)
+	assert_eq(_scene_manager.called, 0, "Failure must not change to the broken scene")
+	_scene_manager.stop()
+	_scene_manager.is_loading = false
