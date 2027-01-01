@@ -1,11 +1,6 @@
 # Friendslop Template 🎮
 
-> [!IMPORTANT]
-> To me, **Friendslop** means a game prioritizes fun moments with friends over everything else.
-> Generally, this means that the graphics & UI are simple and to the point, but the core experience is present and polished.
-> I'm developing this template for my own personal use as a solid foundation for future friendslop ideas I'd like to explore.
-
-This is a Godot 4.8 starter kit designed to get your multiplayer game running quickly. It comes with scene synchronization, lobby, and player spawning systems. 
+**Start your co-op game with the multiplayer part already working.** This is a free Godot 4 multiplayer template (built on 4.8) with a lobby, scene changes that keep everyone together, and player spawning that waits until each player has finished loading.
 
 [![Tests](https://img.shields.io/github/actions/workflow/status/RGonzalezTech/Friendslop-Template/testing.yml?style=for-the-badge&logo=github&label=Tests)](https://github.com/RGonzalezTech/Friendslop-Template/actions/workflows/testing.yml)
 [![Godot Version](https://img.shields.io/badge/Godot-4.8-%23478cbf?logo=godot-engine&logoColor=white&style=for-the-badge)](https://godotengine.org/)
@@ -27,6 +22,13 @@ This is a Godot 4.8 starter kit designed to get your multiplayer game running qu
   </a>
 </p>
 
+## 🤔 What's "Friendslop"?
+
+> [!IMPORTANT]
+> To me, **Friendslop** means a game prioritizes fun moments with friends over everything else.
+> Generally, this means that the graphics & UI are simple and to the point, but the core experience is present and polished.
+> I'm developing this template for my own personal use as a solid foundation for future friendslop ideas I'd like to explore.
+
 ## 🚀 Key Features
 
 *   **Multiplayer Ready**: Supports ENet out of the box and can be easily extended.
@@ -34,6 +36,17 @@ This is a Godot 4.8 starter kit designed to get your multiplayer game running qu
 *   **Input Routing**: A clean pattern to handle local co-op input.
 *   **Handshake Replication**: A custom spawning system that ensures clients are _actually ready_ to receive spawn/sync packets
 *   **Testing**: Pre-configured with [GUT](https://gut.readthedocs.io/en/v9.5.0/) for unit testing.
+
+## ✅ What Works Today
+
+| | Status |
+|---|---|
+| Host or join by IP address (ENet, port 7000) | ✅ Works |
+| Lobby and synced scene changes | ✅ Works |
+| Joining a game that's already running | ✅ Works |
+| Playing over the internet | ⚠️ The host has to forward port 7000 (UDP) themselves. Automatic setup is [#6](https://github.com/RGonzalezTech/Friendslop-Template/issues/6) |
+| Couch co-op | 🚧 In progress. The controller-to-seat window is built but not hooked into the lobby yet, and each computer still gets one character ([#41](https://github.com/RGonzalezTech/Friendslop-Template/issues/41)) |
+| Steam | ❌ Placeholder only ([#75](https://github.com/RGonzalezTech/Friendslop-Template/issues/75)) |
 
 ## 📂 Project Structure
 
@@ -49,9 +62,10 @@ This is a Godot 4.8 starter kit designed to get your multiplayer game running qu
 
 ## 🛠️ Getting Started
 
-1.  **Clone or Fork**: Manually clone or fork this repository to your account (GitHub Templates do not support Git LFS).
-2.  **Open in Godot**: Open the project in **Godot 4.8** or later.
-3.  **Run & Play**: Run the project to host or join a lobby right away.
+1.  **Install [Git LFS](https://git-lfs.com/)**: The project's icons are stored with it.
+2.  **Clone or Fork**: Manually clone or fork this repository to your account (GitHub Templates do not support Git LFS).
+3.  **Open in Godot**: Open the project in **Godot 4.8** or later.
+4.  **Run & Play**: Run the project to host or join a lobby right away.
 
 ## Philosophy
 
