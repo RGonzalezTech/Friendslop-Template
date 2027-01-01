@@ -2,6 +2,14 @@
 
 How AI coding agents (Claude Code, Codex, Hermes, etc.) work in this repo. Humans: see [CONTRIBUTING.md](CONTRIBUTING.md) — same rules, less shouting.
 
+## Core and Games
+
+- **`scripts/` is the core** (all of it, not just `scripts/core/`). It uses good design patterns to cover what multiplayer games share: split screen, online lobbies, syncing, spawning
+- **Games plug in, they don't edit.** Extend a base class or supply a strategy. People who clone the template may change core code in their own copy when their game really needs it. That is the exception, and the result stays modular
+- **Anti-cheat belongs to each game**, not the core (e.g. limits on movement input)
+- **Core design changes to this repository need Raul's approval before you write code.** Put the problem, the approach and a sequence diagram in the GitHub issue. Other work (demos, menus, bug fixes that keep the design) can be reviewed in the PR
+- **Code style is strict for the core**; each game picks its own. The rule: style checks are automated, repeatable and use existing tools, with no custom linter. Set up in [#67](https://github.com/RGonzalezTech/Friendslop-Template/issues/67)
+
 ## Documentation Conventions
 
 - Every subsystem folder gets a `README.md` mirroring the code tree. Root README links to each one
@@ -51,6 +59,24 @@ How AI coding agents (Claude Code, Codex, Hermes, etc.) work in this repo. Human
 - Multi-module branches split bottom-up in history: design doc → existing-code wrappers → pure logic → coordinators → leaf UI → top-level scene
 - A `.gd.uid` sidecar goes in the same commit as its script — test scripts included
 - Don't commit, push, or rewrite history unless asked
+
+## Pull Requests
+
+Raul must be able to merge from the description alone, without reading code. Fill in the [PR template](.github/PULL_REQUEST_TEMPLATE.md):
+
+- The problem, then what changed and why, in plain language
+- Sequence diagrams if it affects the core (fundamental entities, autoloads)
+- Docs updated to match
+- A screenshot for any UI change
+
+## Proposed Rules (not confirmed)
+
+These are Claude's suggestions. Raul has not confirmed them, and they may change.
+
+- The core still checks its own messages: the right player sent it, the seat is free, the lobby has room. This is correctness, not anti-cheat
+- Failures during play are handled and reported, not asserted. Godot strips `assert` from release builds, so it only catches a developer's setup mistakes
+- Add an extension point only when a real demo needs it
+- A PR shows tests that failed before and pass after, plus a separate review against these rules
 
 ## GDScript
 
